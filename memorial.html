@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="A Here Again memorial — stories, sayings, photographs, and the familiar voice of someone we love." />
+  <title>Memorial — Here Again</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <header class="brand-row">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">✦</div>
+      <div>
+        <div class="brand-name">Here Again</div>
+        <div class="brand-tag">A private place to preserve a life, together.</div>
+      </div>
+    </div>
+    <nav class="brand-nav" aria-label="Page sections">
+      <a href="index.html">← All memorials</a>
+    </nav>
+  </header>
+
+  <div class="boundary" role="note">
+    <strong>Memorial, not replacement.</strong>
+    <span>Here Again preserves memories and contributions. It never claims to be the person being remembered.</span>
+  </div>
+
+  <main id="memorial-root">
+    <div class="memorial-head">
+      <div class="testimonial-avatar" aria-hidden="true" id="m-initials">LN</div>
+      <h1 id="m-name">Linda Nelson</h1>
+      <p class="rel" id="m-relationship">My mom</p>
+      <p class="line" id="m-line" hidden></p>
+      <div><span class="status-pill" id="m-status">Being remembered</span></div>
+    </div>
+
+    <section class="panel" id="photos-panel" aria-labelledby="photos-heading">
+      <h2 id="photos-heading">Photographs</h2>
+      <div id="m-photos"></div>
+    </section>
+
+    <section class="panel" id="voice-panel" aria-labelledby="voice-heading">
+      <h2 id="voice-heading">Her voice</h2>
+      <div id="m-audio"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="sayings-heading">
+      <h2 id="sayings-heading">The things she would say</h2>
+      <ul class="sayings-list" id="m-sayings"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="stories-heading">
+      <h2 id="stories-heading">Stories &amp; memories</h2>
+      <div id="m-stories"></div>
+      <p class="stage-note">Family can add their own stories, photos, and voice notes in the next release of Here Again. Everything already here carries forward — nothing is lost between releases.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="words-heading">
+      <h2 id="words-heading">In Jim’s words</h2>
+      <figure style="margin:0">
+        <blockquote class="serif" style="font-size:1.25rem; line-height:1.55; margin:0" id="m-testimonial"></blockquote>
+        <figcaption style="color:var(--muted); margin-top:.7rem" id="m-testimonial-by"></figcaption>
+      </figure>
+    </section>
+
+    <section class="panel" aria-labelledby="invite-heading">
+      <h2 id="invite-heading">Share this memorial</h2>
+      <div class="invite-grid">
+        <div>
+          <div class="qr-box">
+            <div id="m-qr" role="img" aria-label="QR code for this memorial’s invite address"></div>
+            <p class="qr-fallback" id="m-qr-fallback" hidden></p>
+          </div>
+          <p class="stage-note" style="max-width:208px">Print this QR code for a card or frame, or send the picture to family.</p>
+        </div>
+        <div>
+          <p style="margin-top:0" id="m-invite-text"></p>
+          <div class="share-actions">
+            <button class="btn btn-primary" type="button" id="share-btn">Share invite</button>
+            <a class="btn btn-ghost" id="sms-btn" href="#">Text it</a>
+            <a class="btn btn-ghost" id="email-btn" href="#">Email it</a>
+            <button class="btn btn-ghost" type="button" id="copy-link-btn">Copy invite link</button>
+            <a class="btn btn-ghost" id="save-qr-btn" href="#" download>Save QR picture</a>
+            <p class="share-status" id="share-status" aria-live="polite"></p>
+          </div>
+          <input class="invite-url" id="m-invite-url" readonly value="" aria-label="Invite link" />
+          <p class="stage-note">The QR code points to this memorial’s invite address at hereagainforever.com. The invite page — where family add their own stories — opens with the next release. The memorial page above can be shared and visited today.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="memorial-missing" hidden>
+    <div class="memorial-head">
+      <h1>We couldn’t find that memorial</h1>
+      <p class="rel">It may not be public yet. <a href="index.html">Return to Here Again</a>.</p>
+    </div>
+  </div>
+
+  <footer>
+    <span><strong>Here Again</strong> · hereagainforever.com</span>
+    <span class="stage-note">Stage 1 — the family preview release.</span>
+  </footer>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="data-fallback.js"></script>
+<script src="memorial.js"></script>
+</body>
+</html>

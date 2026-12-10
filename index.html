@@ -1,203 +1,177 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="Here Again is coming soon to hereagainforever.com — the Hinch is hard at work." />
-    <link rel="icon" href="data:," />
-    <title>Here Again — Coming Soon</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-    <style>
-      :root {
-        color-scheme: light dark;
-        --bg: #e8eef2;
-        --bg-deep: #d7e2ea;
-        --ink: #1c2b36;
-        --ink-soft: #4a5f6e;
-        --line: rgba(28, 43, 54, 0.16);
-        --glow: #e8a33d;
-        --glow-soft: rgba(232, 163, 61, 0.28);
-        --door: #f6c26b;
-        --door-deep: #dd8f2e;
-        --arch: #24394a;
-        --pill-bg: rgba(255, 255, 255, 0.55);
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #0e1a24;
-          --bg-deep: #08121b;
-          --ink: #eef3f6;
-          --ink-soft: #a9bcc8;
-          --line: rgba(238, 243, 246, 0.16);
-          --glow: #f0b04e;
-          --glow-soft: rgba(240, 176, 78, 0.22);
-          --door: #f6c26b;
-          --door-deep: #d98a28;
-          --arch: #dfe9ef;
-          --pill-bg: rgba(255, 255, 255, 0.06);
-        }
-      }
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Here Again gathers the stories, photographs, and familiar voices that made someone singular — shared by the whole family, preserved as a living portrait." />
+  <title>Here Again — A private place to preserve a life, together</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="wrap">
 
-      * { box-sizing: border-box; }
-      html, body { margin: 0; padding: 0; }
-      body {
-        min-height: 100svh;
-        font-family: "Public Sans", system-ui, -apple-system, sans-serif;
-        color: var(--ink);
-        background:
-          radial-gradient(ellipse 90% 55% at 50% 38%, var(--glow-soft), transparent 65%),
-          linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
-        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
-        -webkit-font-smoothing: antialiased;
-      }
+  <header class="brand-row">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">✦</div>
+      <div>
+        <div class="brand-name">Here Again</div>
+        <div class="brand-tag">A private place to preserve a life, together.</div>
+      </div>
+    </div>
+    <nav class="brand-nav" aria-label="Page sections">
+      <a href="#how">How it works</a>
+      <a href="#paths">Who it’s for</a>
+      <a href="#linda">Linda’s memorial</a>
+      <a href="#memorials">Memorials</a>
+      <a href="#care">Care &amp; consent</a>
+    </nav>
+  </header>
 
-      main {
-        min-height: 100svh;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        padding: 2.5rem 1.5rem 2rem;
-        max-width: 44rem;
-        margin: 0 auto;
-      }
+  <div class="boundary" role="note">
+    <strong>Memorial, not replacement.</strong>
+    <span>Here Again preserves memories and contributions. It never claims to be the person being remembered.</span>
+  </div>
 
-      .wordmark {
-        font-family: "Lora", Georgia, serif;
-        font-size: 1.05rem;
-        font-weight: 600;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        margin: 0 0 2.25rem;
-      }
-      .wordmark span { color: var(--glow); }
+  <!-- ================= HERO ================= -->
+  <div class="hero">
+    <p class="eyebrow">Remembered together</p>
+    <h1>Small moments become a living portrait.</h1>
+    <p class="lede">Gather the stories, photographs, and familiar voices that helped make someone singular — a voicemail you can’t bring yourself to delete, audio from an old VHS tape, the anecdote only your cousin remembers — and let the whole family build the portrait together.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="memorial.html?id=linda-nelson">Visit Linda’s memorial</a>
+      <a class="btn btn-ghost" href="#how">See how it works</a>
+    </div>
+    <p class="hero-note">For the days when you just want to hear them again — and for the parents and grandparents who are still here to tell it themselves.</p>
+  </div>
 
-      .scene { width: min(240px, 62vw); height: auto; display: block; }
-      .scene .arch { fill: none; stroke: var(--arch); stroke-width: 2.5; }
-      .scene .arch-inner { fill: none; stroke: var(--arch); stroke-width: 1; opacity: 0.45; }
-      .scene .door { fill: url(#doorGrad); }
-      .scene .knob { fill: var(--arch); }
-      .scene .ground { stroke: var(--arch); stroke-width: 2.5; stroke-linecap: round; }
-      .scene .step { stroke: var(--arch); stroke-width: 1.5; stroke-linecap: round; opacity: 0.55; }
-      .scene .wave {
-        fill: none;
-        stroke: var(--glow);
-        stroke-width: 2.5;
-        stroke-linecap: round;
-        opacity: 0.85;
-        transform-origin: 120px 118px;
-        animation: breathe 4.5s ease-in-out infinite;
-      }
-      .scene .wave.w2 { animation-delay: 0.7s; opacity: 0.55; }
-      .scene .wave.w3 { animation-delay: 1.4s; opacity: 0.32; }
-      .scene .lamp { fill: var(--glow); animation: breathe 4.5s ease-in-out infinite; transform-origin: 120px 118px; }
-      @keyframes breathe {
-        0%, 100% { opacity: 0.45; }
-        50% { opacity: 1; }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .scene .wave, .scene .lamp, .dot { animation: none; }
-      }
+  <!-- ================= HOW ================= -->
+  <section id="how">
+    <div class="section-head">
+      <h2>How Here Again works</h2>
+      <p>No single person holds all the stories. Here Again is built around that simple truth: the portrait gets truer as the people who loved them add what only they remember.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Start with what you have</h3>
+        <p>A photograph. <strong>A saved voicemail, a birthday video, audio pulled from a VHS cassette.</strong> A recipe card in their handwriting. Whatever fragments of them you’ve been keeping — that’s the seed of the portrait.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>Invite the family circle</h3>
+        <p>Every memorial gets its own <strong>QR code and invite link</strong> at hereagainforever.com. Send it to siblings, cousins, old friends. They scan, and Here Again asks them gentle, probing questions — <em>What did her kitchen smell like? What would he say when the car wouldn’t start?</em> — and their stories, photos, and voice notes join the portrait.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>Sit with the portrait</h3>
+        <p>The result is an <strong>interactive portrait you can talk with</strong> — shaped only by what your family contributed, in their words and their voice. The more the circle shares, the more it sounds like them. It can comfort you, remind you, and keep their stories in the room — without ever pretending to be them.</p>
+      </div>
+    </div>
+  </section>
 
-      h1 {
-        font-family: "Lora", Georgia, serif;
-        font-weight: 500;
-        font-size: clamp(2.4rem, 8.5vw, 4.2rem);
-        line-height: 1.12;
-        letter-spacing: -0.01em;
-        margin: 2.25rem 0 0;
-        text-wrap: balance;
-      }
-      h1 em { font-style: italic; color: var(--door-deep); }
-      @media (prefers-color-scheme: dark) {
-        h1 em { color: var(--glow); }
-      }
+  <!-- ================= PATHS ================= -->
+  <section id="paths">
+    <div class="section-head">
+      <h2>Two doors into the same room</h2>
+      <p>Whether you’re grieving someone or lucky enough to still have them at the table, the work is the same: gather who they are, while the stories are still tellable.</p>
+    </div>
+    <div class="paths">
+      <article class="path lost">
+        <p class="path-kicker">For someone you’ve lost</p>
+        <h3>When “gone” hasn’t sunk in yet</h3>
+        <p>The hardest stretch of grief is often the first one — when part of you still expects them to walk in. Here Again is made for that season.</p>
+        <ul>
+          <li><strong>Hear the familiar voice</strong> — from voicemails, home videos, and recordings your family pools together.</li>
+          <li><strong>Be comforted by their own words</strong> — the things they actually said, gathered from everyone who heard them.</li>
+          <li><strong>Grieve together, not alone</strong> — the family circle keeps adding memories as they surface, month after month.</li>
+        </ul>
+      </article>
+      <article class="path here">
+        <p class="path-kicker">For someone still here</p>
+        <h3>Ask while they can answer</h3>
+        <p>Your mom, your grandparents — the people whose stories you’ll wish you’d written down. Here Again asks them for you, a little at a time.</p>
+        <ul>
+          <li><strong>One question a week</strong> (or a month) by email — small, warm prompts they can answer in their own words or voice.</li>
+          <li><strong>Built with their consent</strong> — they decide what’s shared, and the portrait is theirs as much as yours.</li>
+          <li><strong>A gift now, a keepsake later</strong> — the answers become a living portrait the whole family treasures.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
 
-      .sub {
-        margin: 1.25rem 0 0;
-        font-size: clamp(1rem, 3.8vw, 1.125rem);
-        line-height: 1.65;
-        color: var(--ink-soft);
-        max-width: 32rem;
-        text-wrap: balance;
-      }
+  <!-- ================= LINDA / TESTIMONIAL ================= -->
+  <section id="linda" aria-labelledby="linda-heading">
+    <div class="section-head">
+      <h2>The first memorial</h2>
+      <p>Here Again is being built and tested first with the founder’s own family — starting with his mom.</p>
+    </div>
+    <div class="testimonial">
+      <div class="testimonial-person">
+        <div class="testimonial-avatar" aria-hidden="true" id="linda-initials">LN</div>
+        <h3 id="linda-heading">Linda Nelson</h3>
+        <p>My mom</p>
+        <p style="margin-top:1rem"><a class="btn btn-primary" href="memorial.html?id=linda-nelson">Visit her memorial</a></p>
+      </div>
+      <figure>
+        <blockquote id="linda-quote">
+          “My mom had sayings I still hear. <span class="saying">‘No news is good news’</span> whenever you checked the mailbox. If your left palm was itching, you were about to get some money. If your right palm was itching, you were about to meet somebody. Remembering these things that she would say always brings a smile to my face.”
+        </blockquote>
+        <figcaption id="linda-attribution">— Jim, remembering his mom</figcaption>
+      </figure>
+    </div>
+  </section>
 
-      .status {
-        margin-top: 2.5rem;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.55rem;
-        padding: 0.55rem 1.1rem;
-        border: 1px solid var(--line);
-        border-radius: 999px;
-        background: var(--pill-bg);
-        font-size: 0.85rem;
-        font-weight: 500;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-      }
-      .dot {
-        width: 8px; height: 8px; border-radius: 50%;
-        background: var(--glow);
-        animation: breathe 2.4s ease-in-out infinite;
-      }
+  <!-- ================= WEEKLY QUESTION ================= -->
+  <section aria-labelledby="q-heading">
+    <div class="question-band">
+      <div>
+        <p class="q-kicker" id="q-heading">This week’s question</p>
+        <blockquote id="weekly-question">“What’s a smell that instantly takes you back to childhood — and where are you standing when you smell it?”</blockquote>
+        <p class="q-sub">This is how it starts for someone still here: one gentle question, answered in their own voice. Send one to your mom or grandparent today.</p>
+      </div>
+      <div class="q-actions">
+        <button class="btn btn-light" id="next-question" type="button">Another question</button>
+        <a class="btn btn-outline-light" id="email-question" href="#">Email this question</a>
+        <button class="btn btn-outline-light" id="copy-question" type="button">Copy question</button>
+        <p class="q-status" id="question-status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
 
-      footer {
-        margin-top: 3rem;
-        padding-top: 1.5rem;
-        border-top: 1px solid var(--line);
-        width: 100%;
-        max-width: 26rem;
-        font-size: 0.9rem;
-        color: var(--ink-soft);
-        letter-spacing: 0.02em;
-      }
-      footer strong { color: var(--ink); font-weight: 600; }
-    </style>
-  </head>
-  <body>
-    <main>
-      <p class="wordmark">Here <span>Again</span></p>
+  <!-- ================= MEMORIALS ================= -->
+  <section id="memorials">
+    <div class="section-head">
+      <h2>Memorials</h2>
+      <p>Every memorial has its own page, its own QR code, and its own family circle. Family story-gathering opens with the next release — for now, visit and share.</p>
+    </div>
+    <div class="memorial-cards" id="memorial-cards">
+      <a class="memorial-card" href="memorial.html?id=linda-nelson">
+        <div class="testimonial-avatar" aria-hidden="true">LN</div>
+        <h3>Linda Nelson</h3>
+        <p>My mom</p>
+        <span class="status-pill">Being remembered</span>
+      </a>
+    </div>
+  </section>
 
-      <svg class="scene" viewBox="0 0 240 210" role="img" aria-label="A warm light glowing in an arched doorway, with soft sound waves drifting out">
-        <defs>
-          <linearGradient id="doorGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#f8d08a" />
-            <stop offset="100%" stop-color="#e09a35" />
-          </linearGradient>
-        </defs>
-        <!-- sound waves drifting from the doorway -->
-        <path class="wave w3" d="M 38 78 A 92 92 0 0 0 38 158" />
-        <path class="wave w2" d="M 58 88 A 70 70 0 0 0 58 148" />
-        <path class="wave"    d="M 78 98 A 48 48 0 0 0 78 138" />
-        <path class="wave"    d="M 162 98 A 48 48 0 0 1 162 138" />
-        <path class="wave w2" d="M 182 88 A 70 70 0 0 1 182 148" />
-        <path class="wave w3" d="M 202 78 A 92 92 0 0 1 202 158" />
-        <!-- arched doorway -->
-        <path class="door" d="M 92 178 L 92 86 A 28 28 0 0 1 148 86 L 148 178 Z" />
-        <path class="arch" d="M 84 178 L 84 84 A 36 36 0 0 1 156 84 L 156 178" />
-        <path class="arch-inner" d="M 76 178 L 76 82 A 44 44 0 0 1 164 82 L 164 178" />
-        <circle class="knob" cx="139" cy="128" r="3" />
-        <circle class="lamp" cx="120" cy="118" r="5" opacity="0.9" />
-        <!-- steps -->
-        <line class="step" x1="84" y1="186" x2="156" y2="186" />
-        <line class="ground" x1="52" y1="196" x2="188" y2="196" />
-      </svg>
+  <!-- ================= CARE ================= -->
+  <section id="care">
+    <div class="section-head">
+      <h2>Care &amp; consent</h2>
+      <p>A portrait is built only from what the family chooses to share. For someone still living, it is built with their consent, and they decide what is shared. And a family’s recordings are always theirs — exportable, never held hostage. Here Again preserves a person’s words and voice; it never pretends to be them.</p>
+    </div>
+  </section>
 
-      <h1>the Hinch is <em>hard at work</em></h1>
+  <footer>
+    <span><strong>Here Again</strong> · hereagainforever.com</span>
+    <span class="stage-note">Stage 1 — the family preview release. More arrives in stages, and nothing gathered here is ever lost along the way.</span>
+  </footer>
 
-      <p class="sub">
-        Here Again is being built — a place to keep a loved one&rsquo;s voice,
-        photos, and stories close. Check back soon.
-      </p>
-
-      <p class="status"><span class="dot" aria-hidden="true"></span> Coming soon</p>
-
-      <footer><strong>hereagainforever.com</strong></footer>
-    </main>
-  </body>
+</div>
+<script src="data-fallback.js"></script>
+<script src="app.js"></script>
+</body>
 </html>
