@@ -14,8 +14,31 @@ window.HERE_AGAIN_DATA = {
       "inviteUrl": "https://hereagainforever.com/invite/linda-nelson",
       "line": "",
       "media": {
-        "audio": [],
-        "photos": []
+        "audio": [
+          {
+            "src": "linda-voice-sample.mp3",
+            "title": "Mom",
+            "note": "A short sample from a voicemail — July 23, 2021"
+          }
+        ],
+        "photos": [
+          {
+            "src": "linda-photo-1.jpg",
+            "alt": "Linda Nelson with her son Jim, Elvis pictures on the wall behind them"
+          },
+          {
+            "src": "linda-photo-2.jpg",
+            "alt": "Linda Nelson outdoors with two children"
+          },
+          {
+            "src": "linda-photo-3.jpg",
+            "alt": "Linda Nelson holding her newborn baby"
+          },
+          {
+            "src": "linda-photo-4.jpg",
+            "alt": "A family portrait — Linda Nelson holding a toddler"
+          }
+        ]
       },
       "name": "Linda Nelson",
       "pageUrl": "https://hereagainforever.com/memorial.html?id=linda-nelson",
