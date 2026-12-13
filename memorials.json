@@ -1,1 +1,225 @@
-{"memorials":[{"createdAt":"2026-12-08","id":"linda-nelson","initials":"LN","inviteCode":"linda-nelson","inviteUrl":"https://hereagainforever.com/invite/linda-nelson","line":"","media":{"audio":[{"src":"linda-voice-sample.mp3","title":"Mom","note":"A short sample from a voicemail — July 23, 2021"}],"photos":[{"src":"linda-photo-1.jpg","alt":"Linda Nelson with her son Jim, Elvis pictures on the wall behind them"},{"src":"linda-photo-2.jpg","alt":"Linda Nelson outdoors with two children"},{"src":"linda-photo-3.jpg","alt":"Linda Nelson holding her newborn baby"},{"src":"linda-photo-4.jpg","alt":"A family portrait — Linda Nelson holding a toddler"}]},"name":"Linda Nelson","pageUrl":"https://hereagainforever.com/memorial.html?id=linda-nelson","relationship":"My mom","sayings":[{"context":"whenever you checked the mailbox","text":"No news is good news"},{"context":"","text":"If your left palm was itching, you were about to get some money."},{"context":"","text":"If your right palm was itching, you were about to meet somebody."}],"slug":"linda-nelson","status":"remembered","stories":[{"author":"Jim","body":"“No news is good news” whenever you checked the mailbox. If your left palm was itching, you were about to get some money. If your right palm was itching, you were about to meet somebody. Remembering these things that she would say always brings a smile to my face.","createdAt":"2026-12-08","id":"the-things-she-would-say","title":"The things she would say"}],"testimonial":{"attribution":"Jim, remembering his mom","quote":"My mom had sayings I still hear. ‘No news is good news’ whenever you checked the mailbox. If your left palm was itching, you were about to get some money. If your right palm was itching, you were about to meet somebody. Remembering these things that she would say always brings a smile to my face."}}],"schemaVersion":1,"site":{"baseUrl":"https://hereagainforever.com","boundaryNote":"Here Again preserves memories and contributions. It never claims to be the person being remembered.","domain":"hereagainforever.com","name":"Here Again","tagline":"A private place to preserve a life, together.","weeklyQuestions":["What’s a smell that instantly takes you back to childhood — and where are you standing when you smell it?","What did your kitchen table look like growing up, and who was always sitting at it?","What’s something you believed as a kid that turned out to be completely wrong?","Tell me about a time you laughed so hard you couldn’t breathe. Who was with you?","What song do you know every word to, and where did you learn it?","What was your first job, and what did you spend your first paycheck on?","What’s the best advice anyone ever gave you — and did you take it?","Describe the house you grew up in. What did it sound like at night?","What’s a small kindness someone showed you that you’ve never forgotten?","If you could have dinner with anyone from your past, who would it be and what would you ask them?","What did your parents teach you without ever saying it out loud?","What’s something you made with your hands that you were proud of?","Tell me about the day you met the love of your life — what do you remember first?","What would you tell your twenty-year-old self, if they’d actually listen?"]}}
+{
+  "memorials": [
+    {
+      "createdAt": "2026-12-08",
+      "id": "linda-nelson",
+      "initials": "LN",
+      "inviteCode": "linda-nelson",
+      "inviteUrl": "https://hereagainforever.com/invite/linda-nelson",
+      "line": "",
+      "media": {
+        "audio": [
+          {
+            "src": "linda-voice-sample.mp3",
+            "title": "Mom",
+            "note": "A short sample from a voicemail — July 23, 2021"
+          }
+        ],
+        "photos": [
+          {
+            "src": "linda-photo-1.jpg",
+            "alt": "Linda Nelson with her son Jim, Elvis pictures on the wall behind them"
+          },
+          {
+            "src": "linda-photo-2.jpg",
+            "alt": "Linda Nelson outdoors with two children"
+          },
+          {
+            "src": "linda-photo-3.jpg",
+            "alt": "Linda Nelson holding her newborn baby"
+          },
+          {
+            "src": "linda-photo-4.jpg",
+            "alt": "A family portrait — Linda Nelson holding a toddler"
+          }
+        ]
+      },
+      "name": "Linda Nelson",
+      "pageUrl": "https://hereagainforever.com/memorial.html?id=linda-nelson",
+      "relationship": "My mom",
+      "sayings": [
+        {
+          "context": "whenever you checked the mailbox",
+          "text": "No news is good news"
+        },
+        {
+          "context": "",
+          "text": "If your left palm was itching, you were about to get some money."
+        },
+        {
+          "context": "",
+          "text": "If your right palm was itching, you were about to meet somebody."
+        }
+      ],
+      "slug": "linda-nelson",
+      "status": "remembered",
+      "stories": [
+        {
+          "author": "Jim",
+          "body": "“No news is good news” whenever you checked the mailbox. If your left palm was itching, you were about to get some money. If your right palm was itching, you were about to meet somebody. Remembering these things that she would say always brings a smile to my face.",
+          "createdAt": "2026-12-08",
+          "id": "the-things-she-would-say",
+          "title": "The things she would say"
+        }
+      ],
+      "testimonial": {
+        "attribution": "Jim, remembering his mom",
+        "quote": "My mom had sayings I still hear. ‘No news is good news’ whenever you checked the mailbox. If your left palm was itching, you were about to get some money. If your right palm was itching, you were about to meet somebody. Remembering these things that she would say always brings a smile to my face."
+      }
+    },
+    {
+      "createdAt": "2026-12-13",
+      "id": "dad",
+      "initials": "D",
+      "inviteCode": "0l5so0pwdg",
+      "inviteUrl": "https://hereagainforever.com/invite/0l5so0pwdg",
+      "line": "Dad, Pops, Baby Cakes, and Sweetie — still here with us, telling it himself.",
+      "listed": false,
+      "media": {
+        "audio": [
+          {
+            "src": "dad-voice.m4a",
+            "title": "Dad, in his own voice",
+            "note": "Stories and sayings, recorded for Here Again"
+          }
+        ],
+        "photos": [
+          {
+            "src": "dad-photo-13-father-son-portrait.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-1-plane.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-2-sunflowers.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-3-dancing.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-4-navy-dress.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-5-snow.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-6-boat.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-7-chili-medal.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-8-chili-apron.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-9-hincheys-shirt.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-10-friend-wine.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-11-snorkel-ties.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-12-boat-table.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-14-grandkids-lake.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-15-kitchen.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-16-sledding.jpg",
+            "alt": "A family photograph of Dad"
+          },
+          {
+            "src": "dad-photo-17-coast.jpg",
+            "alt": "A family photograph of Dad"
+          }
+        ]
+      },
+      "name": "Dad",
+      "pageUrl": "https://hereagainforever.com/memorial.html?id=dad",
+      "relationship": "My dad",
+      "sayings": [
+        {
+          "context": "waking you up",
+          "text": "Come on, son, you're burning daylight. Let's go. Move it."
+        },
+        {
+          "context": "",
+          "text": "If you're 10 minutes early, you're five minutes late."
+        }
+      ],
+      "slug": "dad",
+      "status": "still_here",
+      "stories": [
+        {
+          "author": "Dad",
+          "body": "Jimmy would come out to visit in the summertime. One year I sent him home with a really cool outfit — a little Hawaiian shirt, red suspenders, and a crew cut. I sold the crew cut to my son by telling him it made him look like Tom Cruise in Top Gun. That was the summer of '86. His mother had his school picture taken in the outfit I sent him home with.",
+          "createdAt": "2026-12-13",
+          "id": "top-gun-haircut",
+          "title": "The Top Gun haircut"
+        },
+        {
+          "author": "Dad",
+          "body": "When Jimmy came to see me in Guam, I asked him to cut the grass. He was 13 years old. You'd have thought I was asking him to scale Mount Everest naked — the gnashing of teeth! I got a really cute picture of him pushing the lawnmower, looking like he was pushing it up the mountain.",
+          "createdAt": "2026-12-13",
+          "id": "cutting-grass-guam",
+          "title": "Cutting the grass in Guam"
+        },
+        {
+          "author": "Dad",
+          "body": "I used to wake him up — and I still do — with: come on, son, you're burning daylight. Let's go. Move it. And another one: if you're 10 minutes early, you're five minutes late.",
+          "createdAt": "2026-12-13",
+          "id": "burning-daylight",
+          "title": "Burning daylight"
+        }
+      ],
+      "testimonial": {
+        "attribution": "Dad, in his own words",
+        "quote": "Well, hello, this is Dad, Pops, Baby Cakes, and Sweetie. I'm doing this for the Here Again website that my son has developed... Love everybody. Bye."
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "site": {
+    "baseUrl": "https://hereagainforever.com",
+    "boundaryNote": "Here Again preserves memories and contributions. It never claims to be the person being remembered.",
+    "domain": "hereagainforever.com",
+    "name": "Here Again",
+    "tagline": "A private place to preserve a life, together.",
+    "weeklyQuestions": [
+      "What’s a smell that instantly takes you back to childhood — and where are you standing when you smell it?",
+      "What did your kitchen table look like growing up, and who was always sitting at it?",
+      "What’s something you believed as a kid that turned out to be completely wrong?",
+      "Tell me about a time you laughed so hard you couldn’t breathe. Who was with you?",
+      "What song do you know every word to, and where did you learn it?",
+      "What was your first job, and what did you spend your first paycheck on?",
+      "What’s the best advice anyone ever gave you — and did you take it?",
+      "Describe the house you grew up in. What did it sound like at night?",
+      "What’s a small kindness someone showed you that you’ve never forgotten?",
+      "If you could have dinner with anyone from your past, who would it be and what would you ask them?",
+      "What did your parents teach you without ever saying it out loud?",
+      "What’s something you made with your hands that you were proud of?",
+      "Tell me about the day you met the love of your life — what do you remember first?",
+      "What would you tell your twenty-year-old self, if they’d actually listen?"
+    ]
+  }
+}

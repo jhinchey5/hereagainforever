@@ -36,6 +36,7 @@
     var host = document.getElementById("memorial-cards");
     if (!host || !data.memorials) return;
     host.innerHTML = data.memorials
+      .filter(function (m) { return m.listed !== false; })
       .map(function (m) {
         return (
           '<a class="memorial-card" href="memorial.html?id=' + encodeURIComponent(m.id) + '">' +
