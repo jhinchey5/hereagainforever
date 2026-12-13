@@ -76,7 +76,7 @@ a { color: var(--accent); }
 
 /* hero */
 .hero { padding: 2.2rem 0 2.4rem; max-width: 46rem; }
-.hero-img { width: 100%; height: auto; display: block; border-radius: 18px; margin: 0 0 1.8rem; }
+.hero-img { width: 100%; height: auto; display: block; border-radius: 18px; margin: 1.2rem 0; }
 .eyebrow {
   text-transform: uppercase; letter-spacing: .14em; font-size: .8rem;
   font-weight: 600; color: var(--warm); margin: 0 0 .8rem;
