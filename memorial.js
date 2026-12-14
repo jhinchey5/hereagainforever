@@ -64,7 +64,7 @@
     }
     var status = document.getElementById("m-status");
     if (m.status === "still_here") {
-      status.textContent = "Still here · weekly questions";
+      status.textContent = "Here with us · weekly questions";
       status.classList.add("here");
       document.getElementById("sayings-heading").textContent = "The things they say";
       document.getElementById("voice-heading").textContent = "Their voice";
