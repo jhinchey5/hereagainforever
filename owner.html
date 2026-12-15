@@ -417,7 +417,7 @@ async function load() {
   var box = document.getElementById("memorials");
   if (!memorials.length) {
     box.innerHTML = '<div class="card"><p class="empty-note">No memorials under your account yet. ' +
-      "Memorial creation isn't in this test build — memorials are added by Here Again for now.</p></div>";
+      "New memorials are added by Here Again for now.</p></div>";
     return;
   }
   box.innerHTML = '<div class="memorial-cards">' + memorials.map(function (m) {
