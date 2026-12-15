@@ -113,7 +113,9 @@ function promptCard(p) {
       '<button class="btn btn-danger btn-small" data-prompt-act="reject" data-pid="' + p.id + '">Reject</button></div>'
     : "";
   var linkRow = (p.token && p.status === "asked")
-    ? '<div class="copy-row"><input type="text" readonly value="' + haEsc(answerUrl(p.token)) + '" aria-label="Answer link" />' +
+    ? '<p style="margin:.8rem 0"><a class="btn btn-primary" href="' + haEsc(answerUrl(p.token)) + '">Record my answer</a></p>' +
+      '<p class="hint">Tap Record my answer to type or record your voice right here. Or copy this link to answer later:</p>' +
+      '<div class="copy-row"><input type="text" readonly value="' + haEsc(answerUrl(p.token)) + '" aria-label="Answer link" />' +
       '<button class="btn btn-ghost btn-small" type="button" data-copy="' + haEsc(answerUrl(p.token)) + '">Copy link</button></div>'
     : "";
   var when = p.answered_at
@@ -140,7 +142,7 @@ function questionsCard(m, prompts) {
   var rest = prompts.filter(function (p) { return p.status !== "answered"; });
   return '<div class="card"><h2 class="serif" style="margin-top:0">Questions for ' + haEsc(m.subject_name) + "</h2>" +
     '<p class="hint">One question a week, answered in their own words or voice. Pick from the bank or write your own, ' +
-    "then text the answer link — no account needed on their end. Answers land here for your approval.</p>" +
+    "then tap Record my answer on the question below, or text the answer link. Answers land here for approval.</p>" +
     (lastQuestionLink
       ? '<p class="hint"><strong>Your new question link — copy and text it:</strong></p>' +
         '<div class="copy-row"><input type="text" readonly id="new-question-link" value="' + haEsc(lastQuestionLink) + '" />' +
