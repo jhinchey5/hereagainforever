@@ -81,6 +81,7 @@ window.haRenderJoinCircle = async function (el, code, returnTo) {
 
 window.haHeader = function (active) {
   var links = [
+    ["index.html", "Home"],
     ["login.html", "Sign in"],
     ["owner.html", "Owner"],
     ["memorial-live.html", "Memorial"]
@@ -89,9 +90,9 @@ window.haHeader = function (active) {
     return '<a href="' + l[0] + '"' + (l[0] === active ? ' aria-current="page"' : "") + ">" + l[1] + "</a>";
   }).join("");
   return '<header class="brand-row"><div class="brand"><div class="brand-mark" aria-hidden="true">✦</div>' +
-    '<div><div class="brand-name">Here Again</div>' +
+    '<div><div class="brand-name"><a href="index.html" style="color:inherit;text-decoration:none">Here Again</a></div>' +
     '<div class="brand-tag">A private place to preserve a life, together.</div></div></div>' +
-    '<nav class="brand-nav" aria-label="Phase 2">' + nav + "</nav></header>" +
+    '<nav class="brand-nav" aria-label="Here Again">' + nav + "</nav></header>" +
     '<div class="boundary" role="note"><strong>Memorial, not replacement.</strong> ' +
     "<span>Here Again preserves memories and contributions. It never claims to be the person being remembered.</span></div>";
 };
