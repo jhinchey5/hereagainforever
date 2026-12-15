@@ -331,7 +331,10 @@ async function loadDetail(mid) {
       " · " + haEsc(m.visibility) + "</p>" +
     '<label for="invite">Family invite link (QR codes point here)</label>' +
     '<input class="invite-url" id="invite" readonly value="' + haEsc(inviteUrl) + '" />' +
-    '<p style="margin-top:.8rem"><a class="btn btn-ghost btn-small" href="memorial-live.html?id=' + m.id + '">View as circle</a></p></div>' +
+    '<p style="margin-top:.8rem;display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn btn-small" id="share-invite">Share invite link</button>' +
+    '<button type="button" class="btn btn-ghost btn-small" id="copy-invite">Copy link</button>' +
+    '<a class="btn btn-ghost btn-small" href="memorial-live.html?id=' + m.id + '">View as circle</a></p>' +
+    '<p class="hint" id="copy-note" role="status"></p></div>' +
     '<div class="card"><h2 class="serif" style="margin-top:0">Circle requests waiting (' + pendingMembers.length + ")</h2>" +
     (pendingMembers.length ? pendingMembers.map(memberCard).join("")
                     : '<p class="empty-note">No one waiting. When family members sign in through the invite link and ask to join the circle, their requests land here for your approval.</p>') +
@@ -346,6 +349,22 @@ async function loadDetail(mid) {
     (approved.length ? approved.map(function (c) { return contribCard(c, false); }).join("")
                      : '<p class="empty-note">No approved contributions yet.</p>') +
     "</div>";
+  var copyBtn = document.getElementById("copy-invite");
+  var shareBtn = document.getElementById("share-invite");
+  function noteCopy(msg){ var n=document.getElementById("copy-note"); if(n) n.textContent=msg; }
+  function copyInvite(){
+    var inp=document.getElementById("invite");
+    function done(){ noteCopy("Link copied — now paste it into a text or email to family."); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(inviteUrl).then(done, function(){ inp.select(); document.execCommand("copy"); done(); });
+    } else { inp.focus(); inp.select(); inp.setSelectionRange(0, 99999); document.execCommand("copy"); done(); }
+  }
+  if (copyBtn) copyBtn.addEventListener("click", copyInvite);
+  if (shareBtn) shareBtn.addEventListener("click", function(){
+    if (navigator.share) {
+      navigator.share({ title: "Here Again — " + m.subject_name, text: "Add a photo, story, or voice recording for " + m.subject_name + " here:", url: inviteUrl }).catch(function(){});
+    } else { copyInvite(); }
+  });
   box.querySelectorAll("[data-act]").forEach(function (btn) {
     btn.addEventListener("click", function () { moderate(btn.dataset.id, btn.dataset.act); });
   });
