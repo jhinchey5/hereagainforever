@@ -52,24 +52,24 @@ async function render(m) {
     .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
   if (res.error) { haStatus(statusEl, res.error.message, "error"); return; }
   var rows = res.data || [];
-  for (var i = 0; i < rows.length; i++) {
-    if (rows[i].storage_path) {
-      rows[i]._url = await haSignedUrl(rows[i].storage_path);
-      rows[i]._dl = await haSignedUrl(rows[i].storage_path, true);
+  await Promise.all(rows.map(async function (r) {
+    if (r.storage_path) {
+      r._url = await haSignedUrl(r.storage_path);
+      r._dl = await haSignedUrl(r.storage_path, true);
     }
-  }
+  }));
   // Approved living-memorial Q&A. RLS: circle/owner/admin can read prompt_answers.
   var qres = await ha.from("prompt_answers").select("*")
     .eq("memorial_id", m.id).eq("status", "approved")
     .order("answered_at", { ascending: true });
   var qas = (qres.error ? [] : qres.data) || [];
   if (qres.error) console.warn("prompt answers:", qres.error.message);
-  for (var j = 0; j < qas.length; j++) {
-    if (qas[j].storage_path) {
-      qas[j]._url = await haSignedUrl(qas[j].storage_path);
-      qas[j]._dl = await haSignedUrl(qas[j].storage_path, true);
+  await Promise.all(qas.map(async function (q) {
+    if (q.storage_path) {
+      q._url = await haSignedUrl(q.storage_path);
+      q._dl = await haSignedUrl(q.storage_path, true);
     }
-  }
+  }));
   var sayings = rows.filter(function (r) { return r.kind === "saying"; });
   var stories = rows.filter(function (r) { return r.kind === "story"; });
   var photos = rows.filter(function (r) { return r.kind === "photo"; });
@@ -185,7 +185,7 @@ async function load() {
   }
   render(m);
 }
-load();
+load().catch(function(e){ main.innerHTML = "<div class=\"card\" style=\"margin-top:2.4rem\"><p class=\"empty-note\">Something kept this memorial from loading. Please refresh, or go to your <a href=\"owner.html\">owner page</a>.</p></div>"; console.error(e); });
 </script>
 </body>
 </html>
