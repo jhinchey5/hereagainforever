@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>Sign in — Here Again</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div id="hdr"></div>
+  <main class="narrow" style="padding-top:2.4rem">
+    <div class="card">
+      <p class="eyebrow">Welcome back</p>
+      <h1>Sign in to Here Again</h1>
+      <p class="hint">For memorial owners and family circle members. The result is an interactive portrait you can talk with — built only from what your family contributes.</p>
+
+      <div id="signed-in" hidden>
+        <p id="who"></p>
+        <p>
+          <a class="btn btn-primary" href="owner.html">Go to owner page</a>
+          <a class="btn btn-ghost" href="memorial-live.html">View memorial</a>
+          <button class="btn btn-ghost" id="signout" type="button">Sign out</button>
+        </p>
+      </div>
+
+      <form id="magic-form">
+        <label for="magic-email">Email me a sign-in link</label>
+        <input id="magic-email" type="email" autocomplete="email" required placeholder="you@example.com" />
+        <p style="margin-top:1rem"><button class="btn btn-primary" type="submit">Send sign-in link</button></p>
+      </form>
+
+      <div class="divider">or use a password</div>
+
+      <form id="password-form">
+        <label for="pw-email">Email</label>
+        <input id="pw-email" type="email" autocomplete="email" required placeholder="you@example.com" />
+        <label for="pw-password">Password</label>
+        <input id="pw-password" type="password" autocomplete="current-password" required />
+        <p style="margin-top:1rem; display:flex; gap:.6rem; flex-wrap:wrap">
+          <button class="btn btn-primary" type="submit">Sign in</button>
+          <button class="btn btn-ghost" type="button" id="signup">Create account</button>
+        </p>
+      </form>
+
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </div>
+  </main>
+  <footer><span><strong>Here Again</strong> — remembered together.</span><span class="stage-note">Phase 2 test build — not public yet.</span></footer>
+</div>
+<script>
+document.getElementById("hdr").innerHTML = haHeader("login.html");
+var statusEl = document.getElementById("status");
+var next = new URLSearchParams(location.search).get("next");
+
+async function refresh() {
+  var res = await ha.auth.getSession();
+  var user = res.data.session && res.data.session.user;
+  if (user) {
+    await haEnsureProfile(user);
+    document.getElementById("signed-in").hidden = false;
+    document.getElementById("who").textContent = "Signed in as " + user.email + ".";
+    if (next && /^[a-z0-9\-]+\.html(\?.*)?$/i.test(next)) location.href = next;
+  }
+}
+ha.auth.onAuthStateChange(function (_e, session) { if (session) refresh(); });
+refresh();
+
+document.getElementById("magic-form").addEventListener("submit", async function (ev) {
+  ev.preventDefault();
+  var email = document.getElementById("magic-email").value.trim();
+  haStatus(statusEl, "Sending your sign-in link…");
+  var res = await ha.auth.signInWithOtp({
+    email: email,
+    options: { emailRedirectTo: location.origin + location.pathname +
+      (next ? "?next=" + encodeURIComponent(next) : "") }
+  });
+  if (res.error) haStatus(statusEl, res.error.message, "error");
+  else haStatus(statusEl, "Check your email — your sign-in link is on its way to " + email + ".", "ok");
+});
+
+document.getElementById("password-form").addEventListener("submit", async function (ev) {
+  ev.preventDefault();
+  haStatus(statusEl, "Signing in…");
+  var res = await ha.auth.signInWithPassword({
+    email: document.getElementById("pw-email").value.trim(),
+    password: document.getElementById("pw-password").value
+  });
+  if (res.error) haStatus(statusEl, res.error.message, "error");
+  else { haStatus(statusEl, "Signed in.", "ok"); refresh(); }
+});
+
+document.getElementById("signup").addEventListener("click", async function () {
+  var email = document.getElementById("pw-email").value.trim();
+  var password = document.getElementById("pw-password").value;
+  if (!email || password.length < 6) { haStatus(statusEl, "Enter an email and a password of at least 6 characters.", "error"); return; }
+  haStatus(statusEl, "Creating your account…");
+  var res = await ha.auth.signUp({ email: email, password: password });
+  if (res.error) haStatus(statusEl, res.error.message, "error");
+  else if (res.data.session) { haStatus(statusEl, "Account created — you're signed in.", "ok"); refresh(); }
+  else haStatus(statusEl, "Account created. Check your email to confirm, then sign in.", "ok");
+});
+
+document.getElementById("signout").addEventListener("click", async function () {
+  await ha.auth.signOut();
+  location.reload();
+});
+</script>
+</body>
+</html>

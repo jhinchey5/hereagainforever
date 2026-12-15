@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>A question for you — Here Again</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div id="hdr"></div>
+  <main class="narrow" style="padding-top:2.4rem">
+    <div class="card">
+      <p class="eyebrow">A question for you</p>
+      <h1 id="heading">Loading…</h1>
+      <p class="hint" id="sub" style="font-size:1.05rem"></p>
+
+      <div id="question-box" hidden>
+        <p class="answer-question" id="question"></p>
+        <p class="hint" style="font-size:1.05rem">Answer however feels easiest — type it, record your voice, or both.
+          There is no wrong length. A sentence is plenty; a story is a gift.</p>
+
+        <form id="form">
+          <label for="answer" style="font-size:1.1rem">Type your answer</label>
+          <textarea id="answer" class="answer-text" placeholder="Tell it the way you'd tell it at the kitchen table…"></textarea>
+
+          <label style="font-size:1.1rem">Or record your voice</label>
+          <div id="recorder" hidden>
+            <p class="record-row">
+              <button class="btn btn-primary btn-big" id="record-btn" type="button">● Start recording</button>
+              <span class="record-timer" id="record-timer" aria-live="polite"></span>
+            </p>
+            <p class="hint">Tap Start, talk like you're telling the story to family, then tap Stop.
+              You can listen before you send, and re-record as many times as you like.</p>
+          </div>
+          <div id="file-fallback" hidden>
+            <p class="hint">Recording isn't available in this browser, but you can choose a voice
+              recording from your phone or computer instead.</p>
+            <input id="audio-file" type="file" accept="audio/*" />
+          </div>
+          <div id="preview" hidden>
+            <p class="hint" style="margin-bottom:.4rem">Your recording:</p>
+            <audio id="preview-audio" controls preload="metadata"></audio>
+            <p><button class="btn btn-ghost btn-small" id="clear-audio" type="button">Remove recording</button></p>
+          </div>
+
+          <p style="margin-top:1.6rem">
+            <button class="btn btn-primary btn-big" id="submit" type="submit">Send my answer</button>
+          </p>
+          <p class="hint">Your answer goes to the family first. Nothing appears on the memorial until they approve it.</p>
+        </form>
+      </div>
+
+      <div id="done" hidden>
+        <h2 class="serif" style="font-size:1.8rem">Thank you.</h2>
+        <p style="font-size:1.1rem">Your answer is with the family now. Once they approve it, it becomes part of
+          your portrait — an interactive portrait you can talk with, in your words and your voice.
+          Here with us, telling it yourself.</p>
+      </div>
+
+      <p class="status" id="status" role="status" aria-live="polite" style="font-size:1.05rem"></p>
+    </div>
+  </main>
+  <footer><span><strong>Here Again</strong> — remembered together.</span><span class="stage-note">Phase 2 test build — not public yet.</span></footer>
+</div>
+<script>
+document.getElementById("hdr").innerHTML = haHeader("");
+var statusEl = document.getElementById("status");
+var token = new URLSearchParams(location.search).get("token");
+var promptRow = null;
+var audioBlob = null, audioExt = "webm", audioType = "";
+var recorder = null, recChunks = [], recStream = null, recTimer = null, recStart = 0;
+
+function showMessage(heading, sub) {
+  document.getElementById("heading").textContent = heading;
+  document.getElementById("sub").textContent = sub;
+}
+
+async function load() {
+  if (!token) {
+    showMessage("This link is missing its question code.",
+      "Please use the full link the family sent you — it carries your question with it.");
+    return;
+  }
+  var res = await ha.rpc("prompt_by_token", { p_token: token });
+  var row = Array.isArray(res.data) ? res.data[0] : res.data;
+  if (res.error || !row) {
+    showMessage("We couldn't find that question.",
+      "The link may be mistyped or no longer active. Please check with the family member who sent it — they'll happily send a fresh one.");
+    if (res.error) console.warn(res.error.message);
+    return;
+  }
+  promptRow = row;
+  var name = promptRow.subject_name || "you";
+  document.title = "A question for " + name + " — Here Again";
+  if (promptRow.status === "answered" || promptRow.status === "approved") {
+    showMessage("You've already answered this one, " + name + ".",
+      "Thank you — your answer is with the family. When the next question comes, it will arrive with its own link, just like this one.");
+    return;
+  }
+  if (promptRow.status === "rejected") {
+    showMessage("This question has been put away.",
+      "No need to do anything here. The family will send the next question when they're ready.");
+    return;
+  }
+  showMessage("A question for " + name,
+    (promptRow.relationship_label ? promptRow.relationship_label + " — " : "") +
+    "your family is building your portrait with you, here with us, in your own words.");
+  document.getElementById("question").textContent = promptRow.question || "";
+  document.getElementById("question-box").hidden = false;
+  setupRecorder();
+}
+load();
+
+function pickMime() {
+  if (typeof MediaRecorder === "undefined") return null;
+  var types = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus", "audio/ogg"];
+  for (var i = 0; i < types.length; i++) {
+    if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(types[i])) return types[i];
+  }
+  return "";
+}
+
+function extFor(type) {
+  if (/mp4|m4a/.test(type)) return "m4a";
+  if (/ogg/.test(type)) return "ogg";
+  if (/mpeg|mp3/.test(type)) return "mp3";
+  if (/wav/.test(type)) return "wav";
+  return "webm";
+}
+
+function setAudio(blob, type) {
+  audioBlob = blob; audioType = type || blob.type || ""; audioExt = extFor(audioType);
+  document.getElementById("preview-audio").src = URL.createObjectURL(blob);
+  document.getElementById("preview").hidden = false;
+}
+
+function clearAudio() {
+  audioBlob = null;
+  document.getElementById("preview").hidden = true;
+  document.getElementById("preview-audio").removeAttribute("src");
+  var f = document.getElementById("audio-file");
+  if (f) f.value = "";
+}
+
+function setupRecorder() {
+  var canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia &&
+                     typeof MediaRecorder !== "undefined");
+  document.getElementById("recorder").hidden = !canRecord;
+  document.getElementById("file-fallback").hidden = canRecord;
+  if (!canRecord) return;
+
+  var btn = document.getElementById("record-btn");
+  var timer = document.getElementById("record-timer");
+  btn.addEventListener("click", async function () {
+    if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+    try {
+      recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (err) {
+      haStatus(statusEl, "The microphone didn't open. You can type your answer instead, or allow microphone access and tap Start again.", "error");
+      document.getElementById("file-fallback").hidden = false;
+      return;
+    }
+    haStatus(statusEl, "");
+    recChunks = [];
+    var mime = pickMime();
+    recorder = mime ? new MediaRecorder(recStream, { mimeType: mime }) : new MediaRecorder(recStream);
+    recorder.addEventListener("dataavailable", function (ev) {
+      if (ev.data && ev.data.size) recChunks.push(ev.data);
+    });
+    recorder.addEventListener("stop", function () {
+      clearInterval(recTimer); timer.textContent = "";
+      btn.textContent = "● Start recording";
+      btn.classList.remove("recording");
+      if (recStream) recStream.getTracks().forEach(function (t) { t.stop(); });
+      var type = recorder.mimeType || mime || "audio/webm";
+      var blob = new Blob(recChunks, { type: type });
+      if (blob.size) setAudio(blob, type);
+    });
+    recorder.start();
+    recStart = Date.now();
+    btn.textContent = "■ Stop recording";
+    btn.classList.add("recording");
+    timer.textContent = "Recording… 0:00";
+    recTimer = setInterval(function () {
+      var s = Math.floor((Date.now() - recStart) / 1000);
+      timer.textContent = "Recording… " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    }, 500);
+  });
+}
+
+document.getElementById("audio-file").addEventListener("change", function (ev) {
+  var file = ev.target.files[0];
+  if (!file) return;
+  if (file.size > 25 * 1024 * 1024) {
+    haStatus(statusEl, "That recording is over 25 MB — please choose a smaller one.", "error");
+    ev.target.value = ""; return;
+  }
+  haStatus(statusEl, "");
+  setAudio(file, file.type);
+});
+
+document.getElementById("clear-audio").addEventListener("click", clearAudio);
+
+document.getElementById("form").addEventListener("submit", async function (ev) {
+  ev.preventDefault();
+  if (!promptRow) return;
+  var btn = document.getElementById("submit");
+  var answer = document.getElementById("answer").value.trim();
+  if (!answer && !audioBlob) {
+    haStatus(statusEl, "Type a few words, record your voice, or both — then tap Send my answer.", "error");
+    return;
+  }
+  if (recorder && recorder.state === "recording") {
+    haStatus(statusEl, "Tap Stop recording first, give it a listen, then send.", "error");
+    return;
+  }
+  btn.disabled = true;
+  try {
+    var storagePath = null;
+    if (audioBlob) {
+      if (!promptRow.invite_code) throw new Error("This question link is incomplete — please ask the family to send a fresh one.");
+      storagePath = "pending/" + promptRow.invite_code + "/" + crypto.randomUUID() + "." + audioExt;
+      haStatus(statusEl, "Sending your recording…");
+      var up = await ha.storage.from("memorial-media")
+        .upload(storagePath, audioBlob, { contentType: audioType || undefined });
+      if (up.error) throw up.error;
+    }
+    haStatus(statusEl, "Sending your answer to the family…");
+    var res = await ha.rpc("answer_prompt", {
+      p_token: token,
+      p_answer: answer || null,
+      p_storage_path: storagePath
+    });
+    if (res.error) throw res.error;
+    document.getElementById("question-box").hidden = true;
+    document.getElementById("done").hidden = false;
+    haStatus(statusEl, "");
+  } catch (err) {
+    haStatus(statusEl, (err.message || "Something went wrong.") + " Your answer is safe on this page — please tap Send again.", "error");
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

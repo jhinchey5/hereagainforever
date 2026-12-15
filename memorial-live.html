@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>Memorial — Here Again</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div id="hdr"></div>
+  <main id="main"><p class="hint" style="padding-top:2.4rem">Loading…</p></main>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <footer><span><strong>Here Again</strong> — remembered together.</span><span class="stage-note">Phase 2 test build — not public yet.</span></footer>
+</div>
+<script>
+document.getElementById("hdr").innerHTML = haHeader("memorial-live.html");
+var statusEl = document.getElementById("status");
+var main = document.getElementById("main");
+var wantId = new URLSearchParams(location.search).get("id");
+var wantSlug = new URLSearchParams(location.search).get("slug");
+var inviteCode = new URLSearchParams(location.search).get("code");
+var joinReturnTo = "memorial-live.html" + (inviteCode ? "?code=" + encodeURIComponent(inviteCode) : "");
+
+function joinBoxHtml() {
+  return inviteCode ? '<div class="card" id="join-box" hidden style="margin-top:2.4rem"></div>' : "";
+}
+function mountJoinBox() {
+  if (inviteCode) haRenderJoinCircle(document.getElementById("join-box"), inviteCode, joinReturnTo);
+}
+
+
+function successorLinkHtml(code) {
+  return code ? '<p class="successor-link"><a href="successor.html?code=' + encodeURIComponent(code) +
+    '">Are you the named successor for this memorial?</a></p>' : "";
+}
+
+async function render(m) {
+  document.title = m.subject_name + " — Here Again";
+  var initials = m.subject_name.split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase();
+  var living = m.memorial_type === "living";
+  var cover = m.cover_storage_path ? await haSignedUrl(m.cover_storage_path) : null;
+
+  var res = await ha.from("contributions").select("*")
+    .eq("memorial_id", m.id).eq("status", "approved")
+    .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+  if (res.error) { haStatus(statusEl, res.error.message, "error"); return; }
+  var rows = res.data || [];
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i].storage_path) {
+      rows[i]._url = await haSignedUrl(rows[i].storage_path);
+      rows[i]._dl = await haSignedUrl(rows[i].storage_path, true);
+    }
+  }
+  // Approved living-memorial Q&A. RLS: circle/owner/admin can read prompt_answers.
+  var qres = await ha.from("prompt_answers").select("*")
+    .eq("memorial_id", m.id).eq("status", "approved")
+    .order("answered_at", { ascending: true });
+  var qas = (qres.error ? [] : qres.data) || [];
+  if (qres.error) console.warn("prompt answers:", qres.error.message);
+  for (var j = 0; j < qas.length; j++) {
+    if (qas[j].storage_path) {
+      qas[j]._url = await haSignedUrl(qas[j].storage_path);
+      qas[j]._dl = await haSignedUrl(qas[j].storage_path, true);
+    }
+  }
+  var sayings = rows.filter(function (r) { return r.kind === "saying"; });
+  var stories = rows.filter(function (r) { return r.kind === "story"; });
+  var photos = rows.filter(function (r) { return r.kind === "photo"; });
+  var voices = rows.filter(function (r) { return r.kind === "voice"; });
+
+  var html = '<div class="memorial-head"><div class="testimonial-avatar">' + haEsc(initials) + "</div>" +
+    "<h1>" + haEsc(m.subject_name) + "</h1>" +
+    (m.relationship_label ? '<p class="rel">' + haEsc(m.relationship_label) + "</p>" : "") +
+    '<p><span class="status-pill' + (living ? " here" : "") + '">' +
+      (living ? "Here with us" : "Remembered together") + "</span></p>" +
+    (m.intro ? '<p class="line">' + haEsc(m.intro) + "</p>" : "") +
+    (cover ? '<p><img src="' + haEsc(cover) + '" alt="' + haEsc(m.subject_name) + '" style="max-width:100%;border-radius:16px" /></p>' : "") +
+    "</div>";
+
+  if (voices.length) {
+    html += '<section class="panel"><h2 class="serif">In their voice</h2>' + voices.map(function (v) {
+      return '<div class="story">' + (v.title ? "<h3>" + haEsc(v.title) + "</h3>" : "") +
+        (v._url ? '<audio controls preload="none" src="' + haEsc(v._url) + '"></audio>' : "") +
+        '<p class="byline">Shared by ' + haEsc(v.contributor_name || "family") +
+        (v._dl ? ' · <a href="' + haEsc(v._dl) + '">Download</a>' : "") + "</p></div>";
+    }).join("") + "</section>";
+  }
+  if (qas.length) {
+    html += '<section class="panel"><h2 class="serif">Questions, in their own words</h2>' +
+      (living ? '<p class="hint">Answered here with us, one question at a time.</p>' : "") +
+      qas.map(function (q) {
+        return '<article class="story"><h3 class="qa-question">' + haEsc(q.question) + "</h3>" +
+          (q.answer ? "<p>" + haEsc(q.answer).replace(/\n/g, "<br>") + "</p>" : "") +
+          (q._url ? '<audio controls preload="none" src="' + haEsc(q._url) + '"></audio>' : "") +
+          '<p class="byline">' + haEsc(m.subject_name) +
+          (q.answered_at ? " · " + new Date(q.answered_at).toLocaleDateString() : "") +
+          (q._dl ? ' · <a href="' + haEsc(q._dl) + '">Download recording</a>' : "") + "</p></article>";
+      }).join("") + "</section>";
+  }
+  if (sayings.length) {
+    html += '<section class="panel"><h2 class="serif">Things they always say</h2><ul class="sayings-list">' +
+      sayings.map(function (s) {
+        return "<li>“" + haEsc(s.body || "") + "”" +
+          (s.title ? '<span class="context">' + haEsc(s.title) + "</span>" : "") + "</li>";
+      }).join("") + "</ul></section>";
+  }
+  if (stories.length) {
+    html += '<section class="panel"><h2 class="serif">Stories</h2>' + stories.map(function (s) {
+      return '<article class="story">' + (s.title ? "<h3>" + haEsc(s.title) + "</h3>" : "") +
+        "<p>" + haEsc(s.body || "").replace(/\n/g, "<br>") + "</p>" +
+        '<p class="byline">Shared by ' + haEsc(s.contributor_name || "family") + "</p></article>";
+    }).join("") + "</section>";
+  }
+  if (photos.length) {
+    html += '<section class="panel"><h2 class="serif">Photographs</h2><div class="photo-grid">' +
+      photos.map(function (p) {
+        return "<figure style=\"margin:0\">" +
+          (p._url ? '<img src="' + haEsc(p._url) + '" alt="' + haEsc(p.title || "Family photograph") + '" loading="lazy" />' : "") +
+          "<figcaption class=\"hint\">" + haEsc(p.title || "") +
+          (p._dl ? ' <a href="' + haEsc(p._dl) + '">Download</a>' : "") + "</figcaption></figure>";
+      }).join("") + "</div></section>";
+  }
+  if (!rows.length && !qas.length) {
+    html += '<div class="panel"><p class="empty-note">This portrait is just beginning. ' +
+      "As the family shares stories, photographs, and familiar voices, they gather here — " +
+      "an interactive portrait you can talk with, in their words and their voice.</p></div>";
+  }
+  main.innerHTML = joinBoxHtml() + html + successorLinkHtml(inviteCode || m.invite_code);
+  mountJoinBox();
+}
+
+async function load() {
+  var s = await ha.auth.getSession();
+  var user = s.data.session && s.data.session.user;
+  if (!user) {
+    if (inviteCode) {
+      // Arrived via invite link: offer sign-in + join, preserving the code.
+      main.innerHTML = joinBoxHtml() +
+        '<div class="card"><p class="empty-note">This memorial is private to its family circle. ' +
+        "Sign in and ask to join, and once the owner approves, it opens to you. " +
+        'You can also <a href="contribute.html?code=' + encodeURIComponent(inviteCode) +
+        '">share a memory</a> right away, no account needed.</p></div>';
+      main.insertAdjacentHTML("beforeend", successorLinkHtml(inviteCode));
+      mountJoinBox();
+      return;
+    }
+    var back = "memorial-live.html" + (wantId ? "?id=" + encodeURIComponent(wantId)
+      : wantSlug ? "?slug=" + encodeURIComponent(wantSlug) : "");
+    location.href = "login.html?next=" + encodeURIComponent(back);
+    return;
+  }
+  await haEnsureProfile(user);
+  // RLS returns only memorials this user may see (owner, circle, public demo, admin).
+  var res = await ha.from("memorials").select("*").order("created_at", { ascending: true });
+  if (res.error) { haStatus(statusEl, res.error.message, "error"); return; }
+  var list = res.data || [];
+  if (!list.length) {
+    main.innerHTML = joinBoxHtml() +
+      '<div class="card"' + (inviteCode ? "" : ' style="margin-top:2.4rem"') + '><p class="empty-note">' +
+      (inviteCode
+        ? "You're not in this family circle yet. Ask to join above — once the owner approves, the memorial opens to you. Sharing a memory through the invite link works right away."
+        : "No memorials are shared with your account yet. If the family sent you an invite link, " +
+          "you can share a memory through it right away — viewing opens once you're added to the circle.") +
+      "</p></div>";
+    main.insertAdjacentHTML("beforeend", successorLinkHtml(inviteCode));
+    mountJoinBox();
+    return;
+  }
+  var m = list.find(function (x) { return x.id === wantId || x.slug === wantSlug; }) || list[0];
+  if (list.length > 1) {
+    var picker = '<p class="hint" style="padding-top:1.6rem">Memorials you can visit: ' +
+      list.map(function (x) {
+        return '<a href="memorial-live.html?id=' + x.id + '">' + haEsc(x.subject_name) + "</a>";
+      }).join(" · ") + "</p>";
+    await render(m);
+    main.insertAdjacentHTML("afterbegin", picker);
+    return;
+  }
+  render(m);
+}
+load();
+</script>
+</body>
+</html>

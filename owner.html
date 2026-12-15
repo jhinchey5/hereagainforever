@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>Owner — Here Again</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+<script src="question-bank.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div id="hdr"></div>
+  <main style="padding-top:2.4rem">
+    <p class="eyebrow">Owner</p>
+    <h1 class="serif" style="font-weight:500; margin-top:0">Your memorials</h1>
+    <p class="hint" id="who"></p>
+    <div id="memorials"></div>
+    <div id="detail"></div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </main>
+  <footer><span><strong>Here Again</strong> — remembered together.</span><span class="stage-note">Phase 2 test build — not public yet.</span></footer>
+</div>
+<script>
+document.getElementById("hdr").innerHTML = haHeader("owner.html");
+var statusEl = document.getElementById("status");
+var user = null, memorials = [], selectedId = null, lastQuestionLink = null;
+
+function contribCard(c, withActions) {
+  var media = "";
+  if (c.kind === "photo" && c._url) media = '<img src="' + haEsc(c._url) + '" alt="' + haEsc(c.title || "Contributed photo") + '" loading="lazy" />';
+  if (c.kind === "voice" && c._url) media = '<audio controls preload="none" src="' + haEsc(c._url) + '"></audio>';
+  var actions = withActions
+    ? '<div class="actions"><button class="btn btn-primary btn-small" data-act="approve" data-id="' + c.id + '">Approve</button>' +
+      '<button class="btn btn-danger btn-small" data-act="reject" data-id="' + c.id + '">Reject</button></div>'
+    : "";
+  return '<article class="contrib"><span class="kind-pill">' + haEsc(c.kind) + "</span>" +
+    (c.title ? "<h3>" + haEsc(c.title) + "</h3>" : "") +
+    (c.body ? "<p>" + haEsc(c.body).replace(/\n/g, "<br>") + "</p>" : "") +
+    media +
+    '<p class="meta">Shared by ' + haEsc(c.contributor_name || "a family member") + " · " +
+      new Date(c.created_at).toLocaleDateString() + " · " + haEsc(c.status) + "</p>" + actions + "</article>";
+}
+
+function memberCard(r) {
+  var p = r.profiles || {};
+  var name = p.display_name || p.email || "A family member";
+  var sub = (p.display_name && p.email) ? p.email + " · " : "";
+  return '<article class="contrib"><span class="kind-pill">circle request</span>' +
+    "<h3>" + haEsc(name) + "</h3>" +
+    '<p class="meta">' + haEsc(sub) + "Asked to join " +
+      new Date(r.created_at).toLocaleDateString() + "</p>" +
+    '<div class="actions"><button class="btn btn-primary btn-small" data-member-act="approve" data-user="' + r.user_id + '">Approve</button>' +
+    '<button class="btn btn-danger btn-small" data-member-act="decline" data-user="' + r.user_id + '">Decline</button></div></article>';
+}
+
+async function loadPendingMembers(mid) {
+  // profiles may or may not carry email (schema patch); try with, fall back without.
+  var sel = "*, profiles!circle_members_user_id_fkey(display_name, email)";
+  var res = await ha.from("circle_members").select(sel)
+    .eq("memorial_id", mid).eq("status", "pending")
+    .order("created_at", { ascending: true });
+  if (res.error) {
+    res = await ha.from("circle_members")
+      .select("*, profiles!circle_members_user_id_fkey(display_name)")
+      .eq("memorial_id", mid).eq("status", "pending")
+      .order("created_at", { ascending: true });
+  }
+  if (res.error) { console.warn("pending members:", res.error.message); return []; }
+  return res.data || [];
+}
+
+async function moderateMember(userId, act) {
+  var patch = { status: act === "approve" ? "active" : "removed" };
+  var res = await ha.from("circle_members").update(patch)
+    .eq("memorial_id", selectedId).eq("user_id", userId);
+  if (res.error) { haStatus(statusEl, res.error.message, "error"); return; }
+  haStatus(statusEl, act === "approve"
+    ? "Approved — they're in the family circle."
+    : "Declined — they won't have access.", "ok");
+  loadDetail(selectedId);
+}
+
+async function withUrls(rows) {
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i].storage_path) rows[i]._url = await haSignedUrl(rows[i].storage_path);
+  }
+  return rows;
+}
+
+function answerUrl(token) {
+  return location.origin + location.pathname.replace(/owner\.html$/, "answer.html") +
+    "?token=" + encodeURIComponent(token);
+}
+
+function promptCard(p) {
+  var media = (p.storage_path && p._url)
+    ? '<audio controls preload="none" src="' + haEsc(p._url) + '"></audio>' : "";
+  var actions = p.status === "answered"
+    ? '<div class="actions"><button class="btn btn-primary btn-small" data-prompt-act="approve" data-pid="' + p.id + '">Approve</button>' +
+      '<button class="btn btn-danger btn-small" data-prompt-act="reject" data-pid="' + p.id + '">Reject</button></div>'
+    : "";
+  var linkRow = (p.token && p.status === "asked")
+    ? '<div class="copy-row"><input type="text" readonly value="' + haEsc(answerUrl(p.token)) + '" aria-label="Answer link" />' +
+      '<button class="btn btn-ghost btn-small" type="button" data-copy="' + haEsc(answerUrl(p.token)) + '">Copy link</button></div>'
+    : "";
+  var when = p.answered_at
+    ? "Answered " + new Date(p.answered_at).toLocaleDateString()
+    : "Asked " + new Date(p.asked_at || p.created_at).toLocaleDateString();
+  return '<article class="contrib"><span class="kind-pill">question · ' + haEsc(p.status) + "</span>" +
+    '<h3 class="qa-question">' + haEsc(p.question) + "</h3>" +
+    (p.answer ? "<p>" + haEsc(p.answer).replace(/\n/g, "<br>") + "</p>" : "") +
+    media +
+    '<p class="meta">' + haEsc(when) + "</p>" + linkRow + actions + "</article>";
+}
+
+function questionsCard(m, prompts) {
+  var askedTexts = {};
+  prompts.forEach(function (p) { askedTexts[p.question] = true; });
+  var bank = window.HA_QUESTION_BANK || [];
+  var nextIdx = bank.findIndex(function (q) { return !askedTexts[q]; });
+  var options = bank.map(function (q, i) {
+    return '<option value="' + i + '"' + (i === nextIdx ? " selected" : "") + ">" +
+      "Week " + (i + 1) + ": " + haEsc(q.length > 90 ? q.slice(0, 90) + "…" : q) +
+      (askedTexts[q] ? " (already asked)" : "") + "</option>";
+  }).join("");
+  var answered = prompts.filter(function (p) { return p.status === "answered"; });
+  var rest = prompts.filter(function (p) { return p.status !== "answered"; });
+  return '<div class="card"><h2 class="serif" style="margin-top:0">Questions for ' + haEsc(m.subject_name) + "</h2>" +
+    '<p class="hint">One question a week, answered in their own words or voice. Pick from the bank or write your own, ' +
+    "then text the answer link — no account needed on their end. Answers land here for your approval.</p>" +
+    (lastQuestionLink
+      ? '<p class="hint"><strong>Your new question link — copy and text it:</strong></p>' +
+        '<div class="copy-row"><input type="text" readonly id="new-question-link" value="' + haEsc(lastQuestionLink) + '" />' +
+        '<button class="btn btn-primary btn-small" type="button" data-copy="' + haEsc(lastQuestionLink) + '">Copy link</button></div>'
+      : "") +
+    '<label for="bank-question">From the question bank (' + bank.length + ' weekly questions)</label>' +
+    '<select id="bank-question">' + options + "</select>" +
+    '<label for="custom-question">Or write your own <span class="hint">(overrides the bank pick)</span></label>' +
+    '<textarea id="custom-question" style="min-height:4.5rem" placeholder="e.g. Tell us about the summer of 1986 and a certain haircut…"></textarea>' +
+    '<p style="margin-top:1rem"><button class="btn btn-primary" id="create-question" type="button">Create question link</button></p>' +
+    (answered.length
+      ? '<h3 class="serif">Answers waiting for your approval (' + answered.length + ")</h3>" +
+        answered.map(promptCard).join("")
+      : "") +
+    '<h3 class="serif">All questions (' + prompts.length + ")</h3>" +
+    (rest.length ? rest.map(promptCard).join("")
+      : answered.length ? ""
+      : '<p class="empty-note">No questions yet. Create the first one above and text the link — ' +
+        haEsc(m.subject_name) + " answers right from the link, here with us, telling it in their own words.</p>") +
+    "</div>";
+}
+
+async function loadPrompts(mid) {
+  var res = await ha.from("prompt_answers").select("*")
+    .eq("memorial_id", mid).order("asked_at", { ascending: false });
+  if (res.error) { console.warn("prompts:", res.error.message); return []; }
+  return withUrls(res.data || []);
+}
+
+async function createQuestion(mid) {
+  var custom = document.getElementById("custom-question").value.trim();
+  var bank = window.HA_QUESTION_BANK || [];
+  var picked = bank[Number(document.getElementById("bank-question").value)] || "";
+  var question = custom || picked;
+  if (!question) { haStatus(statusEl, "Pick or write a question first.", "error"); return; }
+  var btn = document.getElementById("create-question");
+  btn.disabled = true;
+  var res = await ha.from("prompt_answers")
+    .insert({ memorial_id: mid, question: question }).select().single();
+  if (res.error) {
+    haStatus(statusEl, res.error.message, "error");
+    btn.disabled = false;
+    return;
+  }
+  var row = res.data;
+  if (!row.token) {
+    // Token has no database default in this build: mint one and save it.
+    var token = crypto.randomUUID().replace(/-/g, "");
+    var up = await ha.from("prompt_answers").update({ token: token }).eq("id", row.id);
+    if (up.error) { haStatus(statusEl, up.error.message, "error"); btn.disabled = false; return; }
+    row.token = token;
+  }
+  lastQuestionLink = answerUrl(row.token);
+  haStatus(statusEl, "Question created — copy the link and text it over.", "ok");
+  loadDetail(mid);
+}
+
+async function moderatePrompt(id, act) {
+  var res = await ha.from("prompt_answers")
+    .update({ status: act === "approve" ? "approved" : "rejected" }).eq("id", id);
+  if (res.error) { haStatus(statusEl, res.error.message, "error"); return; }
+  haStatus(statusEl, act === "approve"
+    ? "Approved — it's on the memorial, in their own words."
+    : "Rejected — it won't appear.", "ok");
+  loadDetail(selectedId);
+}
+
+async function copyText(text, btn) {
+  try {
+    await navigator.clipboard.writeText(text);
+    if (btn) { var old = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = old; }, 1600); }
+  } catch (err) {
+    haStatus(statusEl, "Copy didn't work here — tap the link field and copy it by hand.", "error");
+  }
+}
+
+
+function reasonLabel(r) {
+  if (r === "owner_passed") return "The owner has passed";
+  if (r === "owner_request") return "The owner asked them to take over";
+  return r || "";
+}
+
+function transferCard(t) {
+  var who = t.requested_by_email || t.successor_email || t.requester_email || "Your named successor";
+  var when = t.created_at ? new Date(t.created_at).toLocaleDateString() : "";
+  var eff = t.effective_after ? new Date(t.effective_after).toLocaleDateString() : "";
+  var actions = t.status === "pending"
+    ? '<div class="actions"><button class="btn btn-primary btn-small" data-transfer-act="complete" data-tid="' + t.id + '">Approve — pass it on now</button>' +
+      '<button class="btn btn-danger btn-small" data-transfer-act="veto" data-tid="' + t.id + '">No — keep ownership</button></div>' +
+      (eff ? '<p class="meta">If you do nothing, ownership passes on ' + haEsc(eff) + " (30 days after the request).</p>" : "")
+    : "";
+  return '<article class="contrib"><span class="kind-pill">ownership · ' + haEsc(t.status) + "</span>" +
+    "<h3>" + haEsc(who) + "</h3>" +
+    (t.reason ? "<p>" + haEsc(reasonLabel(t.reason)) + "</p>" : "") +
+    (t.note ? "<p>" + haEsc(t.note).replace(/\n/g, "<br>") + "</p>" : "") +
+    '<p class="meta">' + (when ? "Requested " + haEsc(when) : "") +
+      (t.completed_at ? " · Completed " + haEsc(new Date(t.completed_at).toLocaleDateString()) : "") +
+      "</p>" + actions + "</article>";
+}
+
+function successionCard(m, transfers) {
+  var pending = transfers.filter(function (t) { return t.status === "pending"; });
+  var history = transfers.filter(function (t) { return t.status !== "pending"; });
+  var current = m.successor_email
+    ? '<p><strong>Named successor:</strong> ' + haEsc(m.successor_email) + "</p>"
+    : '<p class="empty-note">No successor named yet. Naming one takes a moment and protects everything the family has gathered.</p>';
+  return '<div class="card"><h2 class="serif" style="margin-top:0">Passing this memorial on</h2>' +
+    '<p class="hint">You look after ' + haEsc(m.subject_name) + "'s memorial — approving what the family shares " +
+    "and keeping the circle together. Name a successor now, while things are calm, so that if anything ever " +
+    "happens to you, someone you trust can step in and the family never loses access.</p>" +
+    "<p class=\"hint\">How it works: your successor signs in with the email you name here and asks to take over. " +
+    "You are notified right away and have 30 days to approve or say no. If the 30 days pass with no objection, " +
+    "ownership passes to them. You can change your successor anytime.</p>" +
+    current +
+    '<label for="successor-email">Successor\'s email address</label>' +
+    '<input id="successor-email" type="email" autocomplete="email" placeholder="e.g. your daughter, son, or sibling" value="' +
+      haEsc(m.successor_email || "") + '" />' +
+    '<p style="margin-top:.8rem"><button class="btn btn-primary btn-small" id="save-successor" type="button">Save successor</button></p>' +
+    (pending.length
+      ? '<h3 class="serif">Transfer requests waiting (' + pending.length + ")</h3>" + pending.map(transferCard).join("")
+      : "") +
+    (history.length
+      ? '<h3 class="serif">Transfer history</h3>' + history.map(transferCard).join("")
+      : "") +
+    "</div>";
+}
+
+async function loadTransfers(mid) {
+  var res = await ha.from("ownership_transfers").select("*")
+    .eq("memorial_id", mid).order("created_at", { ascending: false });
+  if (res.error) { console.warn("ownership transfers:", res.error.message); return []; }
+  return res.data || [];
+}
+
+async function saveSuccessor(mid) {
+  var email = document.getElementById("successor-email").value.trim().toLowerCase();
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    haStatus(statusEl, "That email address doesn't look complete.", "error"); return;
+  }
+  var btn = document.getElementById("save-successor");
+  btn.disabled = true;
+  var res = await ha.from("memorials")
+    .update({ successor_email: email || null }).eq("id", mid);
+  if (res.error) { haStatus(statusEl, res.error.message, "error"); btn.disabled = false; return; }
+  var m = memorials.find(function (x) { return x.id === mid; });
+  if (m) m.successor_email = email || null;
+  haStatus(statusEl, email
+    ? "Successor saved — " + email + " can step in if ever needed. Let them know you named them."
+    : "Successor cleared.", "ok");
+  loadDetail(mid);
+}
+
+async function moderateTransfer(tid, act) {
+  var res;
+  if (act === "veto") {
+    res = await ha.from("ownership_transfers").update({ status: "vetoed" }).eq("id", tid);
+  } else {
+    res = await ha.rpc("complete_ownership_transfer", { p_transfer_id: tid });
+  }
+  if (res.error) { haStatus(statusEl, res.error.message, "error"); return; }
+  haStatus(statusEl, act === "veto"
+    ? "Request declined — you keep ownership of this memorial."
+    : "Ownership passed on. Thank you for handing it over with care.", "ok");
+  if (act === "complete") { load(); return; }
+  loadDetail(selectedId);
+}
+
+async function loadDetail(mid) {
+  selectedId = mid;
+  var m = memorials.find(function (x) { return x.id === mid; });
+  var box = document.getElementById("detail");
+  box.innerHTML = '<div class="card"><p class="hint">Loading contributions…</p></div>';
+  var res = await ha.from("contributions").select("*")
+    .eq("memorial_id", mid).order("created_at", { ascending: false });
+  if (res.error) { haStatus(statusEl, res.error.message, "error"); return; }
+  var rows = await withUrls(res.data || []);
+  var pendingMembers = await loadPendingMembers(mid);
+  var prompts = m.memorial_type === "living" ? await loadPrompts(mid) : [];
+  var transfers = await loadTransfers(mid);
+  var pending = rows.filter(function (r) { return r.status === "pending"; });
+  var approved = rows.filter(function (r) { return r.status === "approved"; });
+  var inviteUrl = location.origin + location.pathname.replace(/owner\.html$/, "contribute.html") + "?code=" + encodeURIComponent(m.invite_code);
+  box.innerHTML =
+    '<div class="card"><h2 class="serif" style="margin-top:0">' + haEsc(m.subject_name) + "</h2>" +
+    '<p class="hint">' + haEsc(m.relationship_label || "") +
+      (m.memorial_type === "living" ? " · Living memorial — here with us" : " · Memorial") +
+      " · " + haEsc(m.visibility) + "</p>" +
+    '<label for="invite">Family invite link (QR codes point here)</label>' +
+    '<input class="invite-url" id="invite" readonly value="' + haEsc(inviteUrl) + '" />' +
+    '<p style="margin-top:.8rem"><a class="btn btn-ghost btn-small" href="memorial-live.html?id=' + m.id + '">View as circle</a></p></div>' +
+    '<div class="card"><h2 class="serif" style="margin-top:0">Circle requests waiting (' + pendingMembers.length + ")</h2>" +
+    (pendingMembers.length ? pendingMembers.map(memberCard).join("")
+                    : '<p class="empty-note">No one waiting. When family members sign in through the invite link and ask to join the circle, their requests land here for your approval.</p>') +
+    "</div>" +
+    (m.memorial_type === "living" ? questionsCard(m, prompts) : "") +
+    '<div class="card"><h2 class="serif" style="margin-top:0">Waiting for your approval (' + pending.length + ")</h2>" +
+    (pending.length ? pending.map(function (c) { return contribCard(c, true); }).join("")
+                    : '<p class="empty-note">Nothing waiting. When family members share through the invite link, their memories land here first.</p>') +
+    "</div>" +
+    successionCard(m, transfers) +
+    '<div class="card"><h2 class="serif" style="margin-top:0">On the memorial (' + approved.length + ")</h2>" +
+    (approved.length ? approved.map(function (c) { return contribCard(c, false); }).join("")
+                     : '<p class="empty-note">No approved contributions yet.</p>') +
+    "</div>";
+  box.querySelectorAll("[data-act]").forEach(function (btn) {
+    btn.addEventListener("click", function () { moderate(btn.dataset.id, btn.dataset.act); });
+  });
+  box.querySelectorAll("[data-member-act]").forEach(function (btn) {
+    btn.addEventListener("click", function () { moderateMember(btn.dataset.user, btn.dataset.memberAct); });
+  });
+  var createBtn = box.querySelector("#create-question");
+  if (createBtn) createBtn.addEventListener("click", function () { createQuestion(mid); });
+  box.querySelectorAll("[data-prompt-act]").forEach(function (btn) {
+    btn.addEventListener("click", function () { moderatePrompt(btn.dataset.pid, btn.dataset.promptAct); });
+  });
+  var saveSuccBtn = box.querySelector("#save-successor");
+  if (saveSuccBtn) saveSuccBtn.addEventListener("click", function () { saveSuccessor(mid); });
+  box.querySelectorAll("[data-transfer-act]").forEach(function (btn) {
+    btn.addEventListener("click", function () { moderateTransfer(btn.dataset.tid, btn.dataset.transferAct); });
+  });
+  box.querySelectorAll("[data-copy]").forEach(function (btn) {
+    btn.addEventListener("click", function () { copyText(btn.dataset.copy, btn); });
+  });
+}
+
+async function moderate(id, act) {
+  var patch = act === "approve"
+    ? { status: "approved", approved_at: new Date().toISOString() }
+    : { status: "rejected", approved_at: null };
+  var res = await ha.from("contributions").update(patch).eq("id", id);
+  if (res.error) { haStatus(statusEl, res.error.message, "error"); return; }
+  haStatus(statusEl, act === "approve" ? "Approved — it's on the memorial." : "Rejected — it won't appear.", "ok");
+  loadDetail(selectedId);
+}
+
+async function load() {
+  var s = await ha.auth.getSession();
+  user = s.data.session && s.data.session.user;
+  if (!user) { location.href = "login.html?next=owner.html"; return; }
+  await haEnsureProfile(user);
+  document.getElementById("who").textContent = "Signed in as " + user.email + ".";
+  var res = await ha.from("memorials").select("*")
+    .eq("owner_id", user.id).order("created_at", { ascending: true });
+  if (res.error) { haStatus(statusEl, res.error.message, "error"); return; }
+  memorials = res.data || [];
+  var box = document.getElementById("memorials");
+  if (!memorials.length) {
+    box.innerHTML = '<div class="card"><p class="empty-note">No memorials under your account yet. ' +
+      "Memorial creation isn't in this test build — memorials are added by Here Again for now.</p></div>";
+    return;
+  }
+  box.innerHTML = '<div class="memorial-cards">' + memorials.map(function (m) {
+    var initials = m.subject_name.split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase();
+    return '<a class="memorial-card" href="#" data-mid="' + m.id + '">' +
+      '<div class="testimonial-avatar">' + haEsc(initials) + "</div><h3>" + haEsc(m.subject_name) + "</h3>" +
+      "<p>" + haEsc(m.relationship_label || "") + "</p>" +
+      '<span class="status-pill' + (m.memorial_type === "living" ? " here" : "") + '">' +
+      (m.memorial_type === "living" ? "Here with us" : "Memorial") + "</span></a>";
+  }).join("") + "</div>";
+  box.querySelectorAll("[data-mid]").forEach(function (a) {
+    a.addEventListener("click", function (ev) { ev.preventDefault(); loadDetail(a.dataset.mid); });
+  });
+  loadDetail(memorials[0].id);
+}
+load();
+</script>
+</body>
+</html>

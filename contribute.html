@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>Share a memory — Here Again</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div id="hdr"></div>
+  <main class="narrow" style="padding-top:2.4rem">
+    <div class="card">
+      <p class="eyebrow">Share a memory</p>
+      <h1 id="heading">Loading…</h1>
+      <p class="hint" id="sub"></p>
+
+      <form id="form" hidden>
+        <label for="name">Your name</label>
+        <input id="name" type="text" autocomplete="name" required placeholder="So the family knows who shared this" />
+
+        <label for="kind">What are you sharing?</label>
+        <select id="kind">
+          <option value="story">A story</option>
+          <option value="saying">A saying of theirs</option>
+          <option value="photo">A photo</option>
+          <option value="voice">A voice recording</option>
+        </select>
+
+        <div id="text-fields">
+          <label for="title">Title <span class="hint">(optional)</span></label>
+          <input id="title" type="text" placeholder="e.g. The Top Gun haircut" />
+          <label for="body" id="body-label">Your story</label>
+          <textarea id="body" placeholder="Tell it the way you'd tell it at the kitchen table…"></textarea>
+        </div>
+
+        <div id="file-fields" hidden>
+          <label for="file" id="file-label">Choose a file</label>
+          <input id="file" type="file" />
+          <p class="hint">Up to 25 MB. A caption helps the family place it.</p>
+          <label for="caption">Caption <span class="hint">(optional)</span></label>
+          <input id="caption" type="text" placeholder="Who, where, when…" />
+        </div>
+
+        <p style="margin-top:1.2rem"><button class="btn btn-primary" id="submit" type="submit">Share with the family</button></p>
+        <p class="hint">Nothing appears on the memorial until the owner approves it.</p>
+      </form>
+
+      <div id="done" hidden>
+        <h2 class="serif">Thank you.</h2>
+        <p>Your memory is with the family now. Once the owner approves it, it becomes part of the portrait — an interactive portrait you can talk with, in their words and their voice.</p>
+        <p><button class="btn btn-ghost" id="again" type="button">Share another</button></p>
+      </div>
+
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </div>
+    <div class="card" id="join-box" hidden></div>
+    <p class="successor-link" id="successor-link" hidden></p>
+  </main>
+  <footer><span><strong>Here Again</strong> — remembered together.</span><span class="stage-note">Phase 2 test build — not public yet.</span></footer>
+</div>
+<script>
+document.getElementById("hdr").innerHTML = haHeader("");
+var statusEl = document.getElementById("status");
+var code = new URLSearchParams(location.search).get("code");
+var memorial = null;
+
+async function load() {
+  if (!code) {
+    document.getElementById("heading").textContent = "This link is missing its invite code.";
+    document.getElementById("sub").textContent = "Please use the full invite link or QR code the family sent you.";
+    return;
+  }
+  var res = await ha.rpc("memorial_by_invite", { code: code });
+  if (res.error || !res.data || !res.data.length) {
+    document.getElementById("heading").textContent = "We couldn't find that memorial.";
+    document.getElementById("sub").textContent = "The invite link may be mistyped or no longer active. Please check with the family member who sent it.";
+    if (res.error) console.warn(res.error.message);
+    return;
+  }
+  memorial = res.data[0];
+  var living = memorial.memorial_type === "living";
+  document.getElementById("heading").textContent = "Share a memory of " + memorial.subject_name;
+  var rel = memorial.relationship_label ? memorial.relationship_label + " — " : "";
+  document.getElementById("sub").textContent = rel + (living
+    ? memorial.subject_name + " is here with us, telling it in their own words. Add yours alongside."
+    : "Every story, photo, and familiar voice helps the family keep " + memorial.subject_name + " in the room.");
+  document.getElementById("form").hidden = false;
+  haRenderJoinCircle(document.getElementById("join-box"), code,
+    "contribute.html?code=" + encodeURIComponent(code));
+  var sl = document.getElementById("successor-link");
+  sl.innerHTML = '<a href="successor.html?code=' + encodeURIComponent(code) + '">Are you the named successor for this memorial?</a>';
+  sl.hidden = false;
+}
+load();
+
+var kindEl = document.getElementById("kind");
+kindEl.addEventListener("change", function () {
+  var k = kindEl.value;
+  var isFile = (k === "photo" || k === "voice");
+  document.getElementById("text-fields").hidden = isFile;
+  document.getElementById("file-fields").hidden = !isFile;
+  document.getElementById("body-label").textContent = k === "saying" ? "What did they always say?" : "Your story";
+  var fileEl = document.getElementById("file");
+  fileEl.accept = k === "photo" ? "image/*" : "audio/*";
+  document.getElementById("file-label").textContent = k === "photo" ? "Choose a photo" : "Choose a voice recording";
+});
+
+document.getElementById("again").addEventListener("click", function () {
+  document.getElementById("done").hidden = true;
+  document.getElementById("form").hidden = false;
+  haStatus(statusEl, "");
+});
+
+document.getElementById("form").addEventListener("submit", async function (ev) {
+  ev.preventDefault();
+  var btn = document.getElementById("submit");
+  var kind = kindEl.value;
+  var name = document.getElementById("name").value.trim();
+  if (!name) { haStatus(statusEl, "Please add your name.", "error"); return; }
+  btn.disabled = true;
+  try {
+    var title = null, body = null, storagePath = null;
+    if (kind === "story" || kind === "saying") {
+      title = document.getElementById("title").value.trim() || null;
+      body = document.getElementById("body").value.trim();
+      if (!body) throw new Error(kind === "saying" ? "Please write the saying." : "Please write your story.");
+    } else {
+      var file = document.getElementById("file").files[0];
+      if (!file) throw new Error("Please choose a file first.");
+      if (file.size > 25 * 1024 * 1024) throw new Error("That file is over 25 MB — please choose a smaller one.");
+      title = document.getElementById("caption").value.trim() || null;
+      var safe = file.name.replace(/[^A-Za-z0-9._-]+/g, "-").slice(-80);
+      storagePath = "pending/" + code + "/" + crypto.randomUUID() + "-" + safe;
+      haStatus(statusEl, "Uploading…");
+      var up = await ha.storage.from("memorial-media").upload(storagePath, file, { contentType: file.type || undefined });
+      if (up.error) throw up.error;
+    }
+    haStatus(statusEl, "Sending to the family…");
+    var res = await ha.rpc("submit_contribution", {
+      code: code,
+      p_contributor_name: name,
+      p_kind: kind,
+      p_title: title,
+      p_body: body,
+      p_storage_path: storagePath
+    });
+    if (res.error) throw res.error;
+    document.getElementById("form").hidden = true;
+    document.getElementById("done").hidden = false;
+    haStatus(statusEl, "");
+    ev.target.reset(); kindEl.dispatchEvent(new Event("change"));
+    document.getElementById("name").value = name;
+  } catch (err) {
+    haStatus(statusEl, err.message || "Something went wrong. Please try again.", "error");
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

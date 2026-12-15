@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>Named successor — Here Again</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div id="hdr"></div>
+  <main class="narrow" style="padding-top:2.4rem">
+    <div class="card">
+      <p class="eyebrow">Named successor</p>
+      <h1 id="heading">Loading…</h1>
+      <div id="intro"></div>
+      <div id="signin" hidden>
+        <p>Please sign in with the email address the owner named for you, so we can be sure this memorial passes into the right hands.</p>
+        <p><a class="btn btn-primary" id="signin-link" href="login.html">Sign in</a></p>
+        <p class="hint">After signing in, you will come right back to this page.</p>
+      </div>
+      <form id="form" hidden>
+        <p class="hint" id="who"></p>
+        <label for="reason">What has happened?</label>
+        <select id="reason">
+          <option value="owner_passed">The owner has passed</option>
+          <option value="owner_request">The owner asked me to take over</option>
+        </select>
+        <label for="note">Anything we should know? <span class="hint">(optional)</span></label>
+        <textarea id="note" style="min-height:5rem" placeholder="A few words for the family, or for Here Again…"></textarea>
+        <p style="margin-top:1.2rem"><button class="btn btn-primary" id="submit" type="submit">Request to take over this memorial</button></p>
+      </form>
+      <div id="done" hidden>
+        <h2 class="serif">Thank you. Your request is in.</h2>
+        <p>The owner has been notified and has 30 days to respond. If they approve — or if the 30 days pass with no objection — ownership of this memorial passes to you, and the family circle carries on without losing anything.</p>
+        <p>If the owner has passed and your family needs access sooner, contact Here Again with documentation and we can help move things along with care.</p>
+        <p class="hint">Nothing about the memorial changes in the meantime. Every story, photograph, and voice stays right where the family left it.</p>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </div>
+  </main>
+  <footer><span><strong>Here Again</strong> — remembered together.</span><span class="stage-note">Phase 2 test build — not public yet.</span></footer>
+</div>
+<script>
+document.getElementById("hdr").innerHTML = haHeader("");
+var statusEl = document.getElementById("status");
+var code = new URLSearchParams(location.search).get("code");
+var memorial = null;
+
+function introHtml(m) {
+  var name = haEsc(m.subject_name);
+  var rel = m.relationship_label ? "<strong>" + haEsc(m.relationship_label) + "</strong> · " : "";
+  return "<p>" + rel + "Every memorial has one owner who approves what the family shares. " +
+    "If that owner can no longer look after " + name + "'s memorial, the person they named ahead of time — " +
+    "their successor — can step in, so the family never loses access to what they have gathered together.</p>" +
+    "<p>Here is how it works, gently and with safeguards: when you send this request, the owner is notified " +
+    "right away and has <strong>30 days</strong> to respond. They can approve it, or say no and keep ownership. " +
+    "If the 30 days pass with no objection, ownership passes to you. The waiting period exists so a memorial " +
+    "can never be taken over by mistake or without the owner's knowledge.</p>";
+}
+
+async function load() {
+  if (!code) {
+    document.getElementById("heading").textContent = "This link is missing its invite code.";
+    document.getElementById("intro").innerHTML =
+      '<p class="hint">Please use the full invite link or QR code the family sent you.</p>';
+    return;
+  }
+  var res = await ha.rpc("memorial_by_invite", { code: code });
+  if (res.error || !res.data || !res.data.length) {
+    document.getElementById("heading").textContent = "We couldn't find that memorial.";
+    document.getElementById("intro").innerHTML =
+      '<p class="hint">The invite link may be mistyped or no longer active. Please check with the family member who sent it.</p>';
+    if (res.error) console.warn(res.error.message);
+    return;
+  }
+  memorial = res.data[0];
+  document.getElementById("heading").textContent =
+    "Taking over " + memorial.subject_name + "'s memorial";
+  document.getElementById("intro").innerHTML = introHtml(memorial);
+  var s = await ha.auth.getSession();
+  var user = s.data.session && s.data.session.user;
+  if (!user) {
+    document.getElementById("signin-link").href =
+      "login.html?next=" + encodeURIComponent("successor.html?code=" + encodeURIComponent(code));
+    document.getElementById("signin").hidden = false;
+    return;
+  }
+  await haEnsureProfile(user);
+  document.getElementById("who").textContent =
+    "Signed in as " + user.email + ". This request only goes through if the owner named this address as successor.";
+  document.getElementById("form").hidden = false;
+}
+load();
+
+document.getElementById("form").addEventListener("submit", async function (ev) {
+  ev.preventDefault();
+  var btn = document.getElementById("submit");
+  btn.disabled = true;
+  haStatus(statusEl, "Sending your request…");
+  var res = await ha.rpc("request_ownership_transfer", {
+    code: code,
+    p_reason: document.getElementById("reason").value,
+    p_note: document.getElementById("note").value.trim() || null
+  });
+  if (res.error) {
+    var msg = res.error.message || "";
+    if (/successor|designated|not authorized|permission/i.test(msg)) {
+      haStatus(statusEl,
+        "We couldn't match your account to the successor named for this memorial. " +
+        "Please sign in with the email address the owner named, ask the owner to name you as successor, or contact Here Again and we will help.",
+        "error");
+    } else {
+      haStatus(statusEl, msg || "Something went wrong. Please try again.", "error");
+    }
+    btn.disabled = false;
+    return;
+  }
+  document.getElementById("form").hidden = true;
+  document.getElementById("done").hidden = false;
+  haStatus(statusEl, "");
+});
+</script>
+</body>
+</html>
