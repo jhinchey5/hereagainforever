@@ -35,16 +35,23 @@ function contribCard(c, withActions) {
   var media = "";
   if (c.kind === "photo" && c._url) media = '<img src="' + haEsc(c._url) + '" alt="' + haEsc(c.title || "Contributed photo") + '" loading="lazy" />';
   if (c.kind === "voice" && c._url) media = '<audio controls preload="none" src="' + haEsc(c._url) + '"></audio>';
+  var editBtn = '<button class="btn btn-ghost btn-small" data-edit="' + c.id + '">Edit</button>';
   var actions = withActions
     ? '<div class="actions"><button class="btn btn-primary btn-small" data-act="approve" data-id="' + c.id + '">Approve</button>' +
-      '<button class="btn btn-danger btn-small" data-act="reject" data-id="' + c.id + '">Reject</button></div>'
-    : "";
+      '<button class="btn btn-danger btn-small" data-act="reject" data-id="' + c.id + '">Reject</button>' + editBtn + "</div>"
+    : '<div class="actions">' + editBtn + "</div>";
+  var editor = '<div class="editor" id="editor-' + c.id + '" hidden>' +
+    '<label>Title</label><input type="text" id="edit-title-' + c.id + '" value="' + haEsc(c.title || "") + '" />' +
+    '<label>Story</label><textarea id="edit-body-' + c.id + '" style="min-height:10rem">' + haEsc(c.body || "") + "</textarea>" +
+    '<label>Shared by</label><input type="text" id="edit-name-' + c.id + '" value="' + haEsc(c.contributor_name || "") + '" />' +
+    '<div class="actions"><button class="btn btn-primary btn-small" data-save-edit="' + c.id + '">Save changes</button>' +
+    '<button class="btn btn-ghost btn-small" data-cancel-edit="' + c.id + '">Cancel</button></div></div>';
   return '<article class="contrib"><span class="kind-pill">' + haEsc(c.kind) + "</span>" +
     (c.title ? "<h3>" + haEsc(c.title) + "</h3>" : "") +
     (c.body ? "<p>" + haEsc(c.body).replace(/\n/g, "<br>") + "</p>" : "") +
     media +
     '<p class="meta">Shared by ' + haEsc(c.contributor_name || "a family member") + " · " +
-      new Date(c.created_at).toLocaleDateString() + " · " + haEsc(c.status) + "</p>" + actions + "</article>";
+      new Date(c.created_at).toLocaleDateString() + " · " + haEsc(c.status) + "</p>" + actions + editor + "</article>";
 }
 
 function memberCard(r) {
@@ -342,6 +349,21 @@ async function loadDetail(mid) {
   box.querySelectorAll("[data-act]").forEach(function (btn) {
     btn.addEventListener("click", function () { moderate(btn.dataset.id, btn.dataset.act); });
   });
+  box.querySelectorAll("[data-edit]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var ed = document.getElementById("editor-" + btn.dataset.edit);
+      if (ed) { ed.hidden = !ed.hidden; if (!ed.hidden) ed.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    });
+  });
+  box.querySelectorAll("[data-cancel-edit]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var ed = document.getElementById("editor-" + btn.dataset.cancelEdit);
+      if (ed) ed.hidden = true;
+    });
+  });
+  box.querySelectorAll("[data-save-edit]").forEach(function (btn) {
+    btn.addEventListener("click", function () { saveEdit(btn.dataset.saveEdit); });
+  });
   box.querySelectorAll("[data-member-act]").forEach(function (btn) {
     btn.addEventListener("click", function () { moderateMember(btn.dataset.user, btn.dataset.memberAct); });
   });
@@ -358,6 +380,18 @@ async function loadDetail(mid) {
   box.querySelectorAll("[data-copy]").forEach(function (btn) {
     btn.addEventListener("click", function () { copyText(btn.dataset.copy, btn); });
   });
+}
+
+async function saveEdit(id) {
+  var patch = {
+    title: document.getElementById("edit-title-" + id).value.trim() || null,
+    body: document.getElementById("edit-body-" + id).value.trim() || null,
+    contributor_name: document.getElementById("edit-name-" + id).value.trim() || null
+  };
+  var res = await ha.from("contributions").update(patch).eq("id", id);
+  if (res.error) { haStatus(statusEl, res.error.message, "error"); return; }
+  haStatus(statusEl, "Saved — the memorial shows the updated version.", "ok");
+  loadDetail(selectedId);
 }
 
 async function moderate(id, act) {
