@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>My circles — Here Again</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app.css?v=20261215b" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js?v=20261215c"></script>
+</head>
+<body>
+<div class="wrap">
+  <div id="hdr"></div>
+  <main style="padding-top:2.4rem">
+    <p class="eyebrow">Family circles</p>
+    <h1 class="serif" style="font-weight:500; margin-top:0">Your circles</h1>
+    <p class="hint" id="who"></p>
+    <div id="circles"><p class="hint">Loading your circles…</p></div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </main>
+  <footer><span><strong>Here Again</strong> — remembered together.</span></footer>
+</div>
+<script>
+document.getElementById("hdr").innerHTML = haHeader("circles.html");
+var box = document.getElementById("circles");
+var statusEl = document.getElementById("status");
+(async function () {
+  var s = await ha.auth.getSession();
+  var user = s.data.session && s.data.session.user;
+  if (!user) {
+    box.innerHTML = '<div class="card"><p>Sign in to see the family circles you belong to.</p>' +
+      '<p><a class="btn btn-primary" href="login.html?next=circles.html">Sign in</a></p></div>';
+    return;
+  }
+  document.getElementById("who").textContent = "Signed in as " + user.email + ". Tap a circle to visit the memorial.";
+  var res = await ha.rpc("my_circles");
+  if (res.error) { haStatus(statusEl, res.error.message, "error"); box.innerHTML = ""; return; }
+  var rows = res.data || [];
+  if (!rows.length) {
+    box.innerHTML = '<div class="card"><p>You are not in a family circle yet. ' +
+      'When family sends you an invite link, open it, sign in, and ask to join — once the owner approves, the circle appears here.</p></div>';
+    return;
+  }
+  box.innerHTML = rows.map(function (r) {
+    var kind = r.memorial_type === "living" ? "Living memorial — here with us" : "Memorial";
+    var state = r.status === "active"
+      ? (r.role === "owner" ? "You own this memorial" : "You're in this circle")
+      : "Waiting for the owner to approve";
+    var btn = r.status === "active"
+      ? '<p style="margin-top:.8rem"><a class="btn btn-primary" href="memorial-live.html?id=' + r.memorial_id + '">Visit memorial</a></p>'
+      : "";
+    return '<div class="card"><h2 class="serif" style="margin-top:0">' + haEsc(r.subject_name) + '</h2>' +
+      '<p class="hint">' + haEsc(r.relationship_label || "") + ' · ' + kind + '</p>' +
+      '<p>' + state + '</p>' + btn + '</div>';
+  }).join("");
+})();
+</script>
+</body>
+</html>

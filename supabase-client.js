@@ -84,7 +84,8 @@ window.haHeader = function (active) {
     ["index.html", "Home"],
     ["login.html", "Sign in"],
     ["owner.html", "Owner"],
-    ["memorial-live.html", "Memorial"]
+    ["memorial-live.html", "Memorial"],
+    ["circles.html", "Circles"]
   ];
   var nav = links.map(function (l) {
     return '<a href="' + l[0] + '"' + (l[0] === active ? ' aria-current="page"' : "") + ">" + l[1] + "</a>";
