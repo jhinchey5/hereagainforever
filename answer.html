@@ -120,7 +120,7 @@ load();
 
 function pickMime() {
   if (typeof MediaRecorder === "undefined") return null;
-  var types = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus", "audio/ogg"];
+  var types = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/ogg"];
   for (var i = 0; i < types.length; i++) {
     if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(types[i])) return types[i];
   }
@@ -229,8 +229,8 @@ document.getElementById("form").addEventListener("submit", async function (ev) {
       storagePath = "pending/" + promptRow.invite_code + "/" + crypto.randomUUID() + "." + audioExt;
       haStatus(statusEl, "Sending your recording…");
       var up = await ha.storage.from("memorial-media")
-        .upload(storagePath, audioBlob, { contentType: audioType || undefined });
-      if (up.error) throw up.error;
+        .upload(storagePath, audioBlob, { contentType: (audioType || "").split(";")[0] || undefined });
+      if (up.error) { var up2 = await ha.storage.from("memorial-media").upload(storagePath, audioBlob, { contentType: (audioType || "").split(";")[0] || undefined }); if (up2.error) throw up2.error; }
     }
     haStatus(statusEl, "Sending your answer to the family…");
     var res = await ha.rpc("answer_prompt", {

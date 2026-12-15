@@ -41,6 +41,16 @@
         </div>
 
         <div id="file-fields" hidden>
+          <div id="recorder" hidden>
+            <label>Record your voice</label>
+            <p class="record-row"><button class="btn btn-primary btn-big" id="record-btn" type="button">● Start recording</button>
+            <span class="record-timer" id="record-timer" aria-live="polite"></span></p>
+            <p class="hint">Tap Start, tell the story, tap Stop. You can listen and re-record before sending.</p>
+            <div id="preview-wrap" hidden><p class="hint">Your recording:</p>
+            <audio id="preview-audio" controls preload="metadata"></audio>
+            <p><button class="btn btn-ghost btn-small" id="clear-audio" type="button">Remove recording</button></p></div>
+            <p class="hint">Or choose an existing recording below instead.</p>
+          </div>
           <label for="file" id="file-label">Choose a file</label>
           <input id="file" type="file" />
           <p class="hint">Up to 25 MB. A caption helps the family place it.</p>
@@ -110,7 +120,33 @@ kindEl.addEventListener("change", function () {
   var fileEl = document.getElementById("file");
   fileEl.accept = k === "photo" ? "image/*" : "audio/*";
   document.getElementById("file-label").textContent = k === "photo" ? "Choose a photo" : "Choose a voice recording";
+  document.getElementById("recorder").hidden = !(k === "voice" && canRecord);
 });
+
+var canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== "undefined");
+var audioBlob = null, audioExt = "webm", audioType = "", recorder = null, recChunks = [], recStream = null, recTimer = null, recStart = 0;
+function pickMime(){ if(typeof MediaRecorder==="undefined") return null; var t=["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus","audio/ogg"]; for(var i=0;i<t.length;i++){ if(MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t[i])) return t[i]; } return null; }
+function extFor(t){ t=(t||"").toLowerCase(); if(t.indexOf("mp4")>-1||t.indexOf("m4a")>-1) return "m4a"; if(t.indexOf("ogg")>-1) return "ogg"; if(t.indexOf("mpeg")>-1) return "mp3"; return "webm"; }
+document.getElementById("record-btn").addEventListener("click", async function(){
+  var btn=this, timer=document.getElementById("record-timer");
+  if(recorder && recorder.state==="recording"){ recorder.stop(); return; }
+  try{ recStream=await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ haStatus(statusEl,"Microphone access was not allowed. You can choose a recording file instead.","error"); return; }
+  var mime=pickMime(); recChunks=[];
+  recorder=mime?new MediaRecorder(recStream,{mimeType:mime}):new MediaRecorder(recStream);
+  recorder.addEventListener("dataavailable",function(ev){ if(ev.data && ev.data.size) recChunks.push(ev.data); });
+  recorder.addEventListener("stop",function(){
+    clearInterval(recTimer); timer.textContent=""; btn.textContent="● Start recording"; btn.classList.remove("recording");
+    if(recStream) recStream.getTracks().forEach(function(t){t.stop();});
+    var type=recorder.mimeType||mime||"audio/webm";
+    audioBlob=new Blob(recChunks,{type:type}); audioType=type.split(";")[0]; audioExt=extFor(type);
+    document.getElementById("preview-audio").src=URL.createObjectURL(audioBlob);
+    document.getElementById("preview-wrap").hidden=false;
+  });
+  recorder.start(); recStart=Date.now(); btn.textContent="■ Stop recording"; btn.classList.add("recording");
+  recTimer=setInterval(function(){ var sec=Math.floor((Date.now()-recStart)/1000); timer.textContent=Math.floor(sec/60)+":"+("0"+(sec%60)).slice(-2); },500);
+});
+document.getElementById("clear-audio").addEventListener("click",function(){ audioBlob=null; document.getElementById("preview-wrap").hidden=true; document.getElementById("preview-audio").removeAttribute("src"); });
 
 document.getElementById("again").addEventListener("click", function () {
   document.getElementById("done").hidden = true;
@@ -132,14 +168,16 @@ document.getElementById("form").addEventListener("submit", async function (ev) {
       body = document.getElementById("body").value.trim();
       if (!body) throw new Error(kind === "saying" ? "Please write the saying." : "Please write your story.");
     } else {
+      if (recorder && recorder.state === "recording") throw new Error("Tap Stop recording first, give it a listen, then send.");
       var file = document.getElementById("file").files[0];
-      if (!file) throw new Error("Please choose a file first.");
-      if (file.size > 25 * 1024 * 1024) throw new Error("That file is over 25 MB — please choose a smaller one.");
+      var blob = (kind === "voice" && audioBlob && !file) ? audioBlob : file;
+      if (!blob) throw new Error(kind === "voice" ? "Record your voice above, or choose a recording file." : "Please choose a file first.");
+      if (blob.size > 25 * 1024 * 1024) throw new Error("That file is over 25 MB — please choose a smaller one.");
       title = document.getElementById("caption").value.trim() || null;
-      var safe = file.name.replace(/[^A-Za-z0-9._-]+/g, "-").slice(-80);
+      var safe = file ? file.name.replace(/[^A-Za-z0-9._-]+/g, "-").slice(-80) : ("recording." + audioExt);
       storagePath = "pending/" + code + "/" + crypto.randomUUID() + "-" + safe;
       haStatus(statusEl, "Uploading…");
-      var up = await ha.storage.from("memorial-media").upload(storagePath, file, { contentType: file.type || undefined });
+      var up = await ha.storage.from("memorial-media").upload(storagePath, blob, { contentType: (blob.type || "").split(";")[0] || undefined });
       if (up.error) throw up.error;
     }
     haStatus(statusEl, "Sending to the family…");
@@ -155,7 +193,7 @@ document.getElementById("form").addEventListener("submit", async function (ev) {
     document.getElementById("form").hidden = true;
     document.getElementById("done").hidden = false;
     haStatus(statusEl, "");
-    ev.target.reset(); kindEl.dispatchEvent(new Event("change"));
+    ev.target.reset(); audioBlob=null; document.getElementById("preview-wrap").hidden=true; kindEl.dispatchEvent(new Event("change"));
     document.getElementById("name").value = name;
   } catch (err) {
     haStatus(statusEl, err.message || "Something went wrong. Please try again.", "error");
