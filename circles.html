@@ -51,12 +51,24 @@ var statusEl = document.getElementById("status");
       ? (r.role === "owner" ? "You own this memorial" : "You're in this circle")
       : "Waiting for the owner to approve";
     var btn = r.status === "active"
-      ? '<p style="margin-top:.8rem"><a class="btn btn-primary" href="memorial-live.html?id=' + r.memorial_id + '">Visit memorial</a></p>'
+      ? '<p style="margin-top:.8rem"><a class="btn btn-primary" href="memorial-live.html?id=' + r.memorial_id + '">Visit memorial</a></p>' +
+        '<label style="display:flex;gap:.6rem;align-items:flex-start;margin-top:1rem;cursor:pointer">' +
+        '<input type="checkbox" data-updates="' + r.memorial_id + '"' + (r.email_updates ? " checked" : "") + ' style="width:auto;margin-top:.25rem" />' +
+        '<span>Email me when something new is added to this circle</span></label>'
       : "";
     return '<div class="card"><h2 class="serif" style="margin-top:0">' + haEsc(r.subject_name) + '</h2>' +
       '<p class="hint">' + haEsc(r.relationship_label || "") + ' · ' + kind + '</p>' +
       '<p>' + state + '</p>' + btn + '</div>';
   }).join("");
+  box.querySelectorAll("[data-updates]").forEach(function (cb) {
+    cb.addEventListener("change", async function () {
+      cb.disabled = true;
+      var r = await ha.rpc("set_circle_updates", { mid: cb.getAttribute("data-updates"), enabled: cb.checked });
+      cb.disabled = false;
+      if (r.error) { cb.checked = !cb.checked; haStatus(statusEl, r.error.message, "error"); return; }
+      haStatus(statusEl, cb.checked ? "You're in — we'll email you when something new is added." : "Done — no update emails for this circle.", "ok");
+    });
+  });
 })();
 </script>
 </body>
