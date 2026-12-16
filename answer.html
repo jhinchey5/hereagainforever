@@ -181,9 +181,9 @@ function setupRecorder() {
       if (recStream) recStream.getTracks().forEach(function (t) { t.stop(); });
       var type = recorder.mimeType || mime || "audio/webm";
       var blob = new Blob(recChunks, { type: type });
-      if (blob.size) setAudio(blob, type);
+      if (blob.size >= 10240) { setAudio(blob, type); } else { clearAudio(); haStatus(statusEl, "That recording didn't capture — please tap Start and try again.", "error"); }
     });
-    recorder.start();
+    recorder.start(1000);
     recStart = Date.now();
     btn.textContent = "■ Stop recording";
     btn.classList.add("recording");
@@ -225,6 +225,7 @@ document.getElementById("form").addEventListener("submit", async function (ev) {
   try {
     var storagePath = null;
     if (audioBlob) {
+      if (audioBlob.size < 10240) throw new Error("That recording didn't capture — please record it again.");
       if (!promptRow.invite_code) throw new Error("This question link is incomplete — please ask the family to send a fresh one.");
       storagePath = "pending/" + promptRow.invite_code + "/" + crypto.randomUUID() + "." + audioExt;
       haStatus(statusEl, "Sending your recording…");
