@@ -50,8 +50,12 @@ var statusEl = document.getElementById("status");
     var state = r.status === "active"
       ? (r.role === "owner" ? "You own this memorial" : "You're in this circle")
       : "Waiting for the owner to approve";
+    var firstName = String(r.subject_name || "").trim().split(/\s+/)[0] || "";
+    var visitLabel = r.memorial_type === "living" && firstName
+      ? "Visit " + firstName + (/s$/i.test(firstName) ? "' Page" : "'s Page")
+      : "Visit memorial";
     var btn = r.status === "active"
-      ? '<p style="margin-top:.8rem"><a class="btn btn-primary" href="memorial-live.html?id=' + r.memorial_id + '">Visit memorial</a></p>' +
+      ? '<p style="margin-top:.8rem"><a class="btn btn-primary" href="memorial-live.html?id=' + r.memorial_id + '">' + haEsc(visitLabel) + '</a></p>' +
         '<label style="display:flex;gap:.6rem;align-items:flex-start;margin-top:1rem;cursor:pointer">' +
         '<input type="checkbox" data-updates="' + r.memorial_id + '"' + (r.email_updates ? " checked" : "") + ' style="width:auto;margin-top:.25rem" />' +
         '<span>Email me when something new is added to this circle</span></label>'
