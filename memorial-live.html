@@ -11,6 +11,24 @@
 <link rel="stylesheet" href="app.css?v=20261215b" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-client.js?v=20261215c"></script>
+<style>
+  /* Grouped voice recordings / answered questions: one collapsed card with a
+     count on the outside; tap to expand and scroll through them inside. */
+  .group-details > summary {
+    cursor: pointer; list-style: none;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  }
+  .group-details > summary::-webkit-details-marker { display: none; }
+  .group-details > summary h2 { margin: 0; }
+  .group-details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+  .group-meta { display: inline-flex; align-items: baseline; gap: .45rem; white-space: nowrap; }
+  .group-chevron { color: var(--muted); transition: transform .18s ease; }
+  .group-details[open ] .group-chevron { transform: rotate(180deg); }
+  .group-body {
+    max-height: 70vh; overflow-y: auto; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch; margin-top: .6rem; padding-right: .3rem;
+  }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -85,15 +103,25 @@ async function render(m) {
     "</div>";
 
   if (voices.length) {
-    html += '<section class="panel"><h2 class="serif">In their voice</h2>' + voices.map(function (v) {
+    html += '<section class="panel"><details class="group-details"><summary>' +
+      '<h2 class="serif">In their voice</h2>' +
+      '<span class="group-meta"><span class="hint">' + voices.length +
+      (voices.length === 1 ? " recording" : " recordings") + "</span>" +
+      '<span class="group-chevron" aria-hidden="true">▾</span></span></summary>' +
+      '<div class="group-body">' + voices.map(function (v) {
       return '<div class="story">' + (v.title ? "<h3>" + haEsc(v.title) + "</h3>" : "") +
         (v._url ? '<audio controls preload="none" src="' + haEsc(v._url) + '"></audio>' : "") +
         '<p class="byline">Shared by ' + haEsc(v.contributor_name || "family") +
         (v._dl ? ' · <a href="' + haEsc(v._dl) + '">Download</a>' : "") + "</p></div>";
-    }).join("") + "</section>";
+    }).join("") + "</div></details></section>";
   }
   if (qas.length) {
-    html += '<section class="panel"><h2 class="serif">Questions, in their own words</h2>' +
+    html += '<section class="panel"><details class="group-details"><summary>' +
+      '<h2 class="serif">Questions, in their own words</h2>' +
+      '<span class="group-meta"><span class="hint">' + qas.length +
+      (qas.length === 1 ? " answered question" : " answered questions") + "</span>" +
+      '<span class="group-chevron" aria-hidden="true">▾</span></span></summary>' +
+      '<div class="group-body">' +
       (living ? '<p class="hint">Answered here with us, one question at a time.</p>' : "") +
       qas.map(function (q) {
         return '<article class="story"><h3 class="qa-question">' + haEsc(q.question) + "</h3>" +
@@ -102,7 +130,7 @@ async function render(m) {
           '<p class="byline">' + haEsc(m.subject_name) +
           (q.answered_at ? " · " + new Date(q.answered_at).toLocaleDateString() : "") +
           (q._dl ? ' · <a href="' + haEsc(q._dl) + '">Download recording</a>' : "") + "</p></article>";
-      }).join("") + "</section>";
+      }).join("") + "</div></details></section>";
   }
   if (sayings.length) {
     html += '<section class="panel"><h2 class="serif">Things they always say</h2><ul class="sayings-list">' +
